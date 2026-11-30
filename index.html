@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험공부</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="시험공부">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f1e6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1c19" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f1e6; --paper2:#ece6d6; --ink:#1c1a15; --muted:#6e6858; --rule:#d6cfbd;
+  --acc:#e2506a; --acc-soft:#fbe3e7; --pen:#d4302a; --hl:#eaff63; --ok:#1f7a4d; --bg:#dcd5c3;
+  --shadow:0 1px 0 #0000000d,0 18px 40px -18px #3b2f1a55;
+  --serif:"Noto Serif KR","Batang",serif; --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace; --hand:"Nanum Pen Script",cursive;
+}
+body[data-subj="chemistry"]{--acc:#1f8fa6;--acc-soft:#dff2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#1d1c19; --paper2:#26241f; --ink:#ebe5d6; --muted:#9c9582; --rule:#3a3730;
+  --acc:#ff7088; --acc-soft:#3a2228; --pen:#ff5b4f; --hl:#5c6a10; --ok:#4fd08f; --bg:#121110; --shadow:0 18px 40px -18px #000c; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#1d1c19; --paper2:#26241f; --ink:#ebe5d6; --muted:#9c9582; --rule:#3a3730;
+  --acc:#ff7088; --acc-soft:#3a2228; --pen:#ff5b4f; --hl:#5c6a10; --ok:#4fd08f; --bg:#121110; --shadow:0 18px 40px -18px #000c; color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-subj="chemistry"]{--acc:#4cc9e0;--acc-soft:#16343a}}
+:root[data-theme="dark"] body[data-subj="chemistry"]{--acc:#4cc9e0;--acc-soft:#16343a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit;text-decoration:none}
+.oh{font-family:"HCR Batang","함초롬바탕","Malgun Gothic","맑은 고딕",serif;font-weight:400}
+.ohi{display:inline-block;vertical-align:-.25em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--paper)}
+
+/* bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:10px;padding:10px 18px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.brand{font-family:var(--serif);font-weight:800;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block}
+.crumbs{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.crumbs a:hover{color:var(--ink)}
+.crumbs span{margin:0 6px;opacity:.5}
+.tools{display:flex;gap:8px;align-items:center}
+.timer{font-family:var(--mono);font-size:14px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:999px;font-variant-numeric:tabular-nums}
+.timer.warn{border-color:var(--pen);color:var(--pen)}
+.prog{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:10px;font-weight:700;font-size:14px;border:1.5px solid var(--ink);transition:transform .08s,background .15s,color .15s,border-color .15s}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost:hover{background:var(--paper2)}
+.btn.big{padding:14px 22px;font-size:16px;border-radius:12px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.icon-btn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;border:1.5px solid var(--rule)}
+.icon-btn:hover{border-color:var(--ink)}
+.omr-t{display:none}
+
+/* page */
+.page{max-width:980px;margin:0 auto;padding:34px 16px 120px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--acc);text-transform:uppercase}
+h1.big{font-family:var(--serif);font-weight:800;font-size:clamp(30px,5vw,46px);letter-spacing:-.03em;margin:8px 0 6px;line-height:1.15}
+.lead{color:var(--muted);font-size:15px;margin:0}
+
+/* home tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:30px}
+.tile{position:relative;background:var(--paper);box-shadow:var(--shadow);border-radius:6px;padding:26px 26px 22px;overflow:hidden;min-height:230px;display:flex;flex-direction:column;transition:transform .18s}
+.tile:hover{transform:translateY(-3px)}
+.tile .glyph{position:absolute;right:-10px;bottom:-34px;font-family:var(--serif);font-weight:800;font-size:190px;line-height:1;color:var(--tc);opacity:.13;pointer-events:none}
+.tile .tn{font-family:var(--serif);font-weight:800;font-size:34px;letter-spacing:-.02em}
+.tile .ts{font-size:13px;color:var(--muted);margin-top:2px}
+.tile .tm{margin-top:auto;display:flex;gap:16px;font-size:12.5px;color:var(--muted)}
+.tile .tm b{display:block;font-family:var(--mono);font-size:20px;color:var(--ink)}
+.tile .bar2{height:4px;background:var(--paper2);border-radius:9px;margin-top:14px;overflow:hidden}
+.tile .bar2 i{display:block;height:100%;background:var(--tc)}
+.tile .stripe{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc)}
+.tile.empty .tn::after{content:"준비 중";font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.06em;margin-left:10px;padding:3px 8px;border-radius:99px;border:1px dashed var(--muted);color:var(--muted);vertical-align:middle}
+
+/* subject home */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0 22px}
+.mode{background:var(--paper);box-shadow:var(--shadow);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;transition:transform .18s;min-height:190px}
+.mode:hover{transform:translateY(-3px)}
+.mode .mt{font-family:var(--serif);font-weight:800;font-size:26px}
+.mode .md{font-size:13.5px;color:var(--muted);line-height:1.6}
+.mode .go{margin-top:auto;font-weight:700;font-size:14px;color:var(--acc)}
+.mode .num{position:absolute;right:20px;top:16px;font-family:var(--hand);font-size:54px;color:var(--acc);opacity:.85;transform:rotate(-6deg)}
+.panel{background:var(--paper);box-shadow:var(--shadow);border-radius:6px;padding:20px 22px;margin-bottom:18px}
+.panel h3{margin:0 0 12px;font-family:var(--serif);font-size:17px}
+.panel .empty{color:var(--muted);font-size:14px}
+.resume{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--acc-soft);border:1.5px solid var(--acc);border-radius:10px;padding:14px 16px;margin-top:22px}
+.resume b{flex:1;min-width:180px}
+.weak{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--rule);font-size:13px;font-weight:600;transition:.15s;cursor:pointer;user-select:none}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--pen)}
+.chip.on em{color:var(--hl)}
+.hist{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
+.hist div{flex:1;max-width:44px;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.hist i{display:block;width:100%;background:var(--ink);border-radius:5px 5px 0 0;min-height:3px}
+.hist div:last-child i{background:var(--acc)}
+.hist span{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.hist b{font-family:var(--mono);font-size:11px}
+
+/* learn list */
+.unit{background:var(--paper);box-shadow:var(--shadow);border-radius:6px;margin-bottom:18px;overflow:hidden}
+.unit .uh{padding:18px 22px;border-bottom:1.5px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.unit .uh b{font-family:var(--serif);font-size:18px}
+.unit .uh span{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.trow{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;padding:13px 22px;border-bottom:1px dashed var(--rule);transition:background .12s}
+.trow:last-child{border-bottom:0}
+.trow:hover{background:var(--paper2)}
+.trow .ix{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.trow .tt{font-weight:600}
+.trow .acc{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.trow .acc.bad{color:var(--pen)}
+.trow .st{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--rule);display:grid;place-items:center;font-size:12px}
+.trow .st.done{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* topic view */
+.sheet{background:var(--paper);box-shadow:var(--shadow);border-radius:4px;padding:40px 48px 48px;position:relative;min-width:0}
+.concept{font-family:var(--serif);font-size:16px;line-height:1.9;word-break:keep-all}
+.concept p{margin:12px 0}
+.concept ul{padding-left:20px;margin:10px 0}
+.concept li{margin:4px 0}
+.ck{border:2px solid var(--ink);padding:14px 18px;margin:16px 0;background:color-mix(in srgb,var(--hl) 22%,transparent)}
+.tip{border-left:4px solid var(--acc);padding:10px 16px;margin:16px 0;background:var(--acc-soft);border-radius:0 8px 8px 0;font-size:15px}
+.ct{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px;line-height:1.6}
+.ct th,.ct td{border:1px solid var(--ink);padding:8px 10px;text-align:left;vertical-align:top}
+.ct th{background:var(--paper2);font-weight:700;white-space:nowrap}
+.ex{background:color-mix(in srgb,var(--hl) 40%,transparent);padding:0 4px}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.flow div{border:1.5px solid var(--ink);border-radius:10px;padding:8px 12px;text-align:center;font-size:14px;line-height:1.4}
+.flow div span{display:block;font-size:12px;color:var(--muted)}
+.flow i{font-style:normal;color:var(--acc);font-weight:800}
+.scroller{overflow-x:auto}
+.sect{margin-top:34px;padding-top:24px;border-top:2px solid var(--ink)}
+.sect h3{font-family:var(--serif);font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.sect h3 small{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:500}
+.sect .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.ox{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--rule)}
+.ox .s{font-family:var(--serif);font-size:15.5px;line-height:1.7;word-break:keep-all}
+.ox .b{display:flex;gap:6px}
+.ox .b button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--ink);font-family:var(--hand);font-size:26px;line-height:1;transition:.12s}
+.ox .b button:hover{background:var(--paper2)}
+.ox.done .b button{pointer-events:none;opacity:.35}
+.ox.done .b button.pick{opacity:1;background:var(--ink);color:var(--paper)}
+.ox .fb{grid-column:1/-1;font-size:14px;display:none;padding:8px 12px;border-radius:8px}
+.ox.done .fb{display:block}
+.ox.right .fb{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.ox.wrong .fb{background:color-mix(in srgb,var(--pen) 12%,transparent)}
+.fb b.r{color:var(--ok)} .fb b.w{color:var(--pen)}
+.tfoot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:30px}
+.tfoot .nav{display:flex;gap:8px}
+
+/* questions (shared) */
+.q{position:relative;padding:4px 0 28px;margin-bottom:22px;border-bottom:1px dashed var(--rule)}
+.q:last-child{border-bottom:0}
+.q.hidden,.group.hidden{display:none}
+.qrow{display:flex;gap:10px;align-items:flex-start;padding-right:34px}
+.qnum{font-family:var(--serif);font-weight:800;font-size:19px;min-width:30px;position:relative;line-height:1.6}
+.stem{font-family:var(--serif);font-size:16.5px;line-height:1.85;flex:1;word-break:keep-all}
+.stem b,.stem strong{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.stem u,.box u,.gtext u,.ch u{text-underline-offset:4px}
+.pts{font-family:var(--sans);font-size:12px;color:var(--muted);white-space:nowrap;margin-left:4px}
+.tags{display:flex;gap:6px;margin:8px 0 0 40px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--muted)}
+.tag.gen{border-style:dashed}
+.flag{position:absolute;right:0;top:0;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:17px}
+.flag:hover{background:var(--paper2)}
+.flag.on{color:var(--acc)}
+.group{margin:6px 0 26px}
+.group .gh{font-family:var(--serif);font-weight:700;font-size:15.5px;margin-bottom:10px}
+.gtext{border:1.5px solid var(--ink);padding:20px 22px;font-family:var(--serif);font-size:15.5px;line-height:1.95;word-break:keep-all}
+.gtext .ga{text-align:right;color:var(--muted);font-size:14px;margin-top:10px}
+.box{margin:14px 0 6px 40px;border:1.5px solid var(--ink);padding:18px 18px 14px;position:relative;font-family:var(--serif);font-size:15.5px;line-height:1.85;word-break:keep-all}
+.box .lbl{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--paper);padding:0 10px;font-weight:700;font-size:14px}
+.box table{border-collapse:collapse;width:100%;font-size:14.5px}
+.box td,.box th{border:1px solid var(--ink);padding:6px 8px;text-align:center}
+.choices{list-style:none;margin:14px 0 0 40px;padding:0;display:grid;gap:4px}
+.choices.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ch{width:100%;text-align:left;display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:8px;font-family:var(--serif);font-size:15.5px;line-height:1.7;transition:background .12s}
+@media (hover:hover){.ch:hover{background:var(--paper2)}}
+.ch .c{flex:none;width:24px;height:24px;margin-top:2px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-family:var(--sans);font-size:12px;font-weight:700}
+.ch.sel .c{background:var(--ink);color:var(--paper)}
+.ch.sel{background:color-mix(in srgb,var(--hl) 45%,transparent)}
+.done .ch{cursor:default}
+.done .ch.right .c{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--pen)}
+.done .ch.wrongpick{text-decoration:line-through;text-decoration-color:var(--pen);text-decoration-thickness:2px}
+.field{margin:14px 0 0 40px;display:flex;gap:10px;align-items:center}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.short{flex:1;max-width:360px;font:inherit;font-family:var(--serif);font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:6px 2px;outline:none}
+.short:focus{border-color:var(--acc)}
+.essay{display:block;width:calc(100% - 40px);margin:14px 0 0 40px;min-height:140px;font:inherit;font-family:var(--serif);font-size:15.5px;line-height:32px;color:var(--ink);background:repeating-linear-gradient(0deg,transparent 0 31px,var(--rule) 31px 32px);background-attachment:local;border:1.5px solid var(--ink);padding:0 12px;resize:vertical;outline:none}
+.essay:focus{border-color:var(--acc)}
+.done .short,.done .essay{pointer-events:none}
+.mark{position:absolute;left:-12px;top:-10px;width:56px;height:56px;pointer-events:none;overflow:visible}
+.mark path,.mark circle{fill:none;stroke:var(--pen);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;animation:draw .55s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sol{display:none;margin:18px 0 0 40px;border-left:3px solid var(--pen);padding:10px 16px;background:color-mix(in srgb,var(--pen) 6%,transparent);border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.75}
+.done .sol,.sol.show{display:block}
+.sol .ans{font-family:var(--hand);color:var(--pen);font-size:26px;line-height:1}
+.sol .yours{font-size:13px;color:var(--muted);margin-left:8px}
+.sol .exp{margin-top:6px;word-break:keep-all}
+.okm{color:var(--ok)} .xm{color:var(--pen)}
+.srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.src{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);background:var(--paper)}
+.rubric{margin-top:10px;display:grid;gap:4px}
+.rb{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer}
+.rb:hover{background:var(--paper2)}
+.rb .box2{flex:none;width:20px;height:20px;border:1.5px solid var(--ink);border-radius:5px;display:grid;place-items:center;margin-top:2px;font-size:13px;color:transparent}
+.rb.on .box2{background:var(--pen);border-color:var(--pen);color:#fff}
+.model{margin-top:8px;padding:10px 12px;border:1px dashed var(--rule);border-radius:8px;font-family:var(--serif)}
+.cq{padding-top:14px}
+
+/* exam layout */
+.xwrap{display:grid;grid-template-columns:minmax(0,820px) 250px;gap:26px;justify-content:center;padding:26px 16px 120px}
+.xhead{border:2px solid var(--ink);display:grid;grid-template-columns:1fr auto;margin-bottom:34px;position:relative}
+.xhead .h1{padding:16px 20px;border-right:2px solid var(--ink)}
+.xhead h1{font-family:var(--serif);font-weight:800;font-size:clamp(20px,3vw,26px);margin:6px 0 4px;letter-spacing:-.02em}
+.xhead .scope{font-size:13px;color:var(--muted)}
+.xhead .meta{display:grid;grid-template-rows:repeat(3,1fr);font-size:12px;min-width:140px}
+.xhead .meta div{display:flex;justify-content:space-between;gap:12px;padding:6px 14px;border-bottom:1px solid var(--ink)}
+.xhead .meta div:last-child{border-bottom:0}
+.xhead .meta b{font-family:var(--mono)}
+.score{display:none;position:absolute;right:-26px;top:-52px;transform:rotate(-8deg);color:var(--pen);font-family:var(--hand);text-align:center;line-height:.85;pointer-events:none;text-shadow:0 0 6px var(--paper),0 0 2px var(--paper)}
+.score .n{font-size:96px}.score .d{font-size:30px;display:block}
+.done .score{display:block;animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.8);opacity:0}}
+.report{display:none;margin:-8px 0 36px;border:1.5px solid var(--ink);padding:20px 22px}
+.done .report{display:block}
+.report h2{font-family:var(--serif);font-size:18px;margin:0 0 4px}
+.report .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.topic{display:grid;grid-template-columns:minmax(90px,200px) 1fr 54px;gap:12px;align-items:center;font-size:13px;margin:7px 0}
+.topic a:hover{text-decoration:underline}
+.topic .tr{height:10px;background:var(--paper2);border-radius:99px;overflow:hidden}
+.topic .tr i{display:block;height:100%;background:var(--ink);border-radius:99px;transform-origin:left;animation:grow .7s ease-out both}
+.topic.weak .tr i{background:var(--pen)}
+.topic .pc{font-family:var(--mono);text-align:right}
+@keyframes grow{from{transform:scaleX(0)}}
+.ractions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.omr{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);display:flex;flex-direction:column;background:var(--paper);box-shadow:var(--shadow);border-radius:4px;border-top:6px solid var(--acc)}
+.omr .oh2{padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--acc)}
+.omr .oh2 b{font-size:13px;letter-spacing:.2em;color:var(--acc)}
+.omr .oh2 span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.olist{overflow:auto;padding:4px 0 10px}
+.orow{display:grid;grid-template-columns:34px 1fr 22px;align-items:center;padding:3px 10px 3px 6px}
+.orow:nth-child(5n){border-bottom:1px solid var(--acc-soft)}
+.orow.off{display:none}
+.onum{font-family:var(--mono);font-size:12px;font-weight:600;text-align:right;padding-right:8px;color:var(--acc);border-radius:4px}
+.onum.flagged::after{content:"•";margin-left:1px}
+.bub{display:flex;gap:5px}
+.bub button{width:20px;height:28px;border-radius:999px;border:1.3px solid var(--acc);font-family:var(--mono);font-size:10px;color:var(--acc);display:grid;place-items:center}
+.bub button:hover{background:var(--acc-soft)}
+.bub button.sel{background:var(--ink);border-color:var(--ink);color:transparent}
+.done .bub button{pointer-events:none}
+.done .bub button.right{box-shadow:0 0 0 2px var(--pen)}
+.otext{font-size:12px;color:var(--muted);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:28px;line-height:28px;cursor:pointer}
+.otext.filled{color:var(--ink);font-weight:600}
+.orow .res{font-family:var(--hand);color:var(--pen);font-size:20px;text-align:center}
+.ofoot{padding:10px 12px;border-top:1.5px solid var(--acc);display:grid}
+
+/* setup */
+.setup{display:grid;gap:22px;margin-top:26px}
+.setup .row{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+.setup .row>label{font-weight:700;font-size:14px;padding-top:8px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{padding:8px 16px;font-weight:600;font-size:14px;border-right:1.5px solid var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.hint{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* overlay & toast */
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+.ov[hidden]{display:none}
+.card{background:var(--paper);box-shadow:var(--shadow);border:2px solid var(--ink);max-width:500px;width:100%;padding:28px}
+.card h2{font-family:var(--serif);font-size:24px;font-weight:800;margin:8px 0 6px}
+.card p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 6px}
+.card .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.emptybox{border:2px dashed var(--rule);border-radius:10px;padding:30px;text-align:center;margin-top:26px}
+.emptybox .g{font-family:var(--hand);font-size:44px;color:var(--acc)}
+.emptybox code{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:12.5px;background:var(--paper2);padding:8px 12px;border-radius:8px;text-align:left;white-space:pre-wrap}
+
+@media (max-width:1000px){
+  .xwrap{grid-template-columns:minmax(0,820px);padding:16px 0 120px}
+  .omr-t{display:grid}
+  .omr{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:62vh;z-index:30;border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s}
+  .omr.open{transform:none}
+  .prog{display:none}
+}
+@media (max-width:700px){
+  .modes{grid-template-columns:1fr}
+  .sheet{padding:26px 18px 36px;border-radius:0}
+  .page{padding:22px 0 100px}
+  .page>.pad{padding:0 16px}
+  .setup .row{grid-template-columns:1fr;gap:8px}
+  .xhead{grid-template-columns:1fr}
+  .xhead .h1{border-right:0;border-bottom:2px solid var(--ink)}
+  .xhead .meta{grid-template-rows:none;grid-template-columns:repeat(3,1fr)}
+  .xhead .meta div{flex-direction:column;gap:0;border-bottom:0;border-right:1px solid var(--ink)}
+  .xhead .meta div:last-child{border-right:0}
+  .box,.choices,.field,.sol,.tags{margin-left:0}
+  .essay{margin-left:0;width:100%}
+  .score .n{font-size:72px}.score{top:-28px;right:0}
+  .trow{padding:12px 16px;grid-template-columns:22px 1fr auto}
+  .trow .acc{display:none}
+  .crumbs{display:none}
+  .tile .glyph{font-size:150px}
+}
+@media print{body{background:#fff}.bar,.omr,.ov,.flag,.ractions{display:none!important}.xwrap{display:block;padding:0}.sheet{box-shadow:none;padding:0}.q{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#home"><i></i>시험공부</a>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="tools" id="tools"></div>
+  <button class="icon-btn" id="themeBtn" title="테마 전환" aria-label="테마 전환">◐</button>
+</header>
+<div id="app"></div>
+<div class="ov" id="modal" hidden><div class="card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="data/korean.js"></script>
+<script src="data/korean-q.js"></script>
+<script src="data/chemistry.js"></script>
+<script src="data/oh-img.js"></script>
+<script>
+(() => {
+"use strict";
+/* ================= utils ================= */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CIRC = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const sample = (a, n) => shuffle(a).slice(0, n);
+const app = $("#app");
+
+/* 옛한글 [[초.중.종|...]] */
+const CHO = { g: 0x1100, gg: 0x1101, n: 0x1102, d: 0x1103, dd: 0x1104, r: 0x1105, m: 0x1106, b: 0x1107, bb: 0x1108, s: 0x1109, ss: 0x110A, ng: 0x110B, j: 0x110C, jj: 0x110D, c: 0x110E, k: 0x110F, t: 0x1110, p: 0x1111, h: 0x1112, z: 0x1140, v: 0x112B, x: 0x114C, bd: 0x1120, bs: 0x1121, bsg: 0x1122, bsd: 0x1123, bj: 0x1127, bt: 0x1129, sg: 0x112D, sn: 0x112E, sd: 0x112F, sb: 0x1132, hh: 0x1158 };
+const JUNG = { a: 0x1161, ae: 0x1162, ya: 0x1163, yae: 0x1164, eo: 0x1165, e: 0x1166, yeo: 0x1167, ye: 0x1168, o: 0x1169, wa: 0x116A, oe: 0x116C, yo: 0x116D, u: 0x116E, wo: 0x116F, wi: 0x1171, yu: 0x1172, eu: 0x1173, ui: 0x1174, i: 0x1175, A: 0x119E, Ai: 0x11A1 };
+const JONG = { g: 0x11A8, n: 0x11AB, d: 0x11AE, r: 0x11AF, rg: 0x11B0, rm: 0x11B1, m: 0x11B7, b: 0x11B8, s: 0x11BA, ng: 0x11BC, z: 0x11EB, x: 0x11F0, h: 0x11C2 };
+const oldText = body => body.split("|").map(p => {
+  if (/^[·:]$/.test(p)) return p;
+  const [c, v, f] = p.split(".");
+  if (!(c in CHO) || !(v in JUNG) || (f && !(f in JONG))) throw 0;
+  return String.fromCodePoint(CHO[c], JUNG[v], ...(f ? [JONG[f]] : []));
+}).join("");
+// 옛한글 글꼴이 없는 기기(폰 등)는 미리 그려 둔 글자 그림(data/oh-img.js)으로 보여 준다
+const OH_FONT = (() => {
+  try {
+    if (/[?&]ohimg/.test(location.search)) return false; // 테스트용: 그림 모드 강제
+    const c = document.createElement("canvas").getContext("2d"), fam = '"HCR Batang","함초롬바탕","Malgun Gothic","맑은 고딕",serif';
+    c.font = `40px ${fam}`;
+    return c.measureText("ᄇᆞᄅᆞ").width / c.measureText("가나").width < 1.35;
+  } catch (e) { return true; }
+})();
+const oldH = s => s.replace(/\[\[([^\]]+)\]\]/g, (raw, body) => {
+  try {
+    const txt = oldText(body), img = !OH_FONT && (window.OH_IMG || {})[body];
+    if (img) return `<span class="ohi" role="img" aria-label="${txt}" style="width:${img.w}em;height:${img.h}em;-webkit-mask-image:url(${img.d});mask-image:url(${img.d})"></span>`;
+    return `<span class="oh">${txt}</span>`;
+  } catch (e) { return raw; }
+});
+const rich = s => oldH(String(s ?? "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+const plain = s => String(s ?? "").replace(/<[^>]+>/g, "").replace(/\[\[[^\]]+\]\]/g, "옛");
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const K = (S, name) => `study:${S.key}:${name}`;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1800); }
+function modal(html, bind) { $("#modalCard").innerHTML = html; $("#modal").hidden = false; bind && bind($("#modalCard")); }
+const closeModal = () => $("#modal").hidden = true;
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+function math() { if (window.renderMathInElement) renderMathInElement(app, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false, ignoredTags: ["script", "noscript", "style", "textarea", "input"] }); }
+window.addEventListener("load", math);
+
+/* ================= data ================= */
+const DATA = window.STUDY_DATA || {};
+const ORDER = ["korean", "chemistry"].filter(k => DATA[k]);
+for (const k of ORDER) {
+  const S = DATA[k];
+  S.units = S.units || []; S.questions = S.questions || []; S.passages = S.passages || {}; S.sources = S.sources || {};
+  S._topics = {}; S._list = [];
+  S.units.forEach((u, ui) => (u.topics || []).forEach((t, ti) => { t.unitId = u.id; t.unit = u; t.ord = ui * 100 + ti; S._topics[t.id] = t; S._list.push(t); }));
+}
+const isEmpty = S => !S._list.length;
+const stats = S => LS.get(K(S, "stats"), {});
+function addStat(S, tid, ok) { const st = stats(S); st[tid] = st[tid] || { c: 0, n: 0 }; st[tid].n++; if (ok) st[tid].c++; LS.set(K(S, "stats"), st); }
+const acc = (S, tid) => { const s = stats(S)[tid]; return s && s.n ? Math.round(s.c / s.n * 100) : null; };
+
+/* ================= generators ================= */
+function genFact(S, t) {
+  const T = t.facts?.t || [], F = t.facts?.f || [];
+  const canC = T.length >= 1 && F.length >= 4, canN = T.length >= 4 && F.length >= 1;
+  if (!canC && !canN) return null;
+  const mode = canC && canN ? (Math.random() < .5 ? "C" : "N") : canC ? "C" : "N";
+  let opts = mode === "C"
+    ? [{ t: pick(T), ok: true }, ...sample(F, 4).map(f => ({ t: f[0], ok: false, fix: f[1] }))]
+    : [...sample(T, 4).map(x => ({ t: x, ok: true })), (f => ({ t: f[0], ok: false, fix: f[1] }))(pick(F))];
+  opts = shuffle(opts);
+  const answer = opts.findIndex(o => mode === "C" ? o.ok : !o.ok) + 1;
+  return {
+    type: "mc", stem: `${t.ask} ${mode === "C" ? "가장 적절한 것은?" : "적절하지 <b>않은</b> 것은?"}`,
+    choices: opts.map(o => o.t), answer,
+    explanation: opts.map((o, i) => `${CIRC[i]} ${o.ok ? "<b class='okm'>O</b>" : "<b class='xm'>X</b> — " + o.fix}`).join("<br>")
+  };
+}
+function genPool(S, t, p) {
+  if (p.rev && Math.random() < .4) {
+    const cand = p.items.filter(it => it[1].length === 1);
+    if (cand.length) {
+      const it = pick(cand), right = it[1][0];
+      let keep = new Set(p.labels);
+      if (p.labels.length > 5) keep = new Set([right, ...sample(p.labels.filter(l => l !== right), 4)]);
+      const labels = p.labels.filter(l => keep.has(l));
+      return { type: "mc", stem: p.rev.replace("{item}", it[0]), choices: labels, answer: labels.indexOf(right) + 1, explanation: `‘${it[0]}’ → <b>${right}</b>` };
+    }
+  }
+  const feasible = p.labels.filter(l => p.items.some(it => it[1].includes(l)) && p.items.filter(it => !it[1].includes(l)).length >= 4);
+  if (!feasible.length) return null;
+  const L = pick(feasible), right = pick(p.items.filter(it => it[1].includes(L)));
+  const opts = shuffle([right, ...sample(p.items.filter(it => !it[1].includes(L)), 4)]);
+  return {
+    type: "mc", stem: p.stem.replace("{label}", L), choices: opts.map(o => o[0]), answer: opts.indexOf(right) + 1,
+    explanation: opts.map((o, i) => `${CIRC[i]} ${o === right ? "<b class='okm'>" + L + "</b>" : (o[1].length ? o[1].join(", ") : "해당 없음")}`).join("<br>")
+  };
+}
+function genFor(S, t) {
+  const gens = [];
+  if (genFactOk(t)) gens.push(() => genFact(S, t));
+  (t.pools || []).forEach(p => gens.push(() => genPool(S, t, p)));
+  for (let i = 0; i < 4 && gens.length; i++) {
+    const q = pick(gens)();
+    if (q) return Object.assign(q, { topic: t.id, gen: true, difficulty: "중", w: 4, sources: t.src || [] });
+  }
+  return null;
+}
+const genFactOk = t => { const T = t.facts?.t || [], F = t.facts?.f || []; return (T.length >= 1 && F.length >= 4) || (T.length >= 4 && F.length >= 1); };
+const sig = q => plain(q.stem) + "|" + (q.choices || []).map(plain).sort().join("|");
+
+/* ================= exam builder ================= */
+function buildExam(S, opt) {
+  const topics = S._list.filter(t => opt.units.includes(t.unitId));
+  const tids = new Set(topics.map(t => t.id));
+  const st = stats(S);
+  const wt = t => { if (!opt.weak) return 1; const s = st[t.id]; if (!s || s.n < 2) return 1.3; return .2 + (1 - s.c / s.n) * 2.5; };
+  const seen = new Set(LS.get(K(S, "seen"), []));
+  const bank = S.questions.filter(q => tids.has(q.topic));
+  const count = opt.count;
+  const picked = [], sigs = new Set();
+  const add = q => { picked.push(q); sigs.add(sig(q)); };
+  let essayQuota = Math.min(bank.filter(q => q.type === "essay" && !q.passageRef).length, count >= 20 ? 2 : count >= 12 ? 1 : 0);
+  const fixedTarget = Math.round((count - essayQuota) * .4);
+  const order = q => (seen.has(q.id) ? 1 : 0) + Math.random() * .9 - (opt.weak ? wt(S._topics[q.topic]) * .3 : 0);
+  const fixedPool = bank.filter(q => q.type !== "essay").map(q => [order(q), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  let nonEss = () => picked.filter(q => q.type !== "essay").length;
+  for (const q of fixedPool) {
+    if (nonEss() >= fixedTarget) break;
+    if (picked.includes(q)) continue;
+    if (q.passageRef) {
+      const grp = bank.filter(x => x.passageRef === q.passageRef);
+      if (nonEss() + grp.filter(g => g.type !== "essay").length > fixedTarget + 1) continue;
+      grp.forEach(add); essayQuota = Math.max(0, essayQuota - grp.filter(g => g.type === "essay").length);
+    } else add(q);
+  }
+  shuffle(bank.filter(q => q.type === "essay" && !q.passageRef)).slice(0, essayQuota).forEach(add);
+  const totalW = topics.reduce((a, t) => a + wt(t), 0);
+  const pickTopic = () => { let r = Math.random() * totalW; for (const t of topics) { r -= wt(t); if (r <= 0) return t; } return topics[topics.length - 1]; };
+  let tries = 0;
+  while (picked.length < count && tries++ < 600) {
+    const q = genFor(S, pickTopic());
+    if (q && !sigs.has(sig(q))) add(q);
+  }
+  // 정렬: 단원·개념 순, 지문 묶음 유지, 단독 서술형은 끝
+  const gkey = {};
+  picked.forEach(q => { if (q.passageRef) gkey[q.passageRef] = Math.min(gkey[q.passageRef] ?? 1e9, S._topics[q.topic].ord); });
+  const key = (q, i) => [q.type === "essay" && !q.passageRef ? 1 : 0, q.passageRef ? gkey[q.passageRef] : S._topics[q.topic].ord, q.passageRef ? 0 : Math.random(), i];
+  const keyed = picked.map((q, i) => [key(q, i), q]).sort((a, b) => { for (let j = 0; j < 4; j++) if (a[0][j] !== b[0][j]) return a[0][j] - b[0][j]; return 0; });
+  const qs = keyed.map(([, q], i) => ({ ...q, n: i + 1, w: q.w ?? q.points ?? (q.type === "essay" ? 9 : 4) }));
+  qs.forEach(q => { if (q.type === "essay") q.w = Math.max(q.w, 8); });
+  const W = qs.reduce((a, q) => a + q.w, 0);
+  qs.forEach(q => q.points = Math.max(1, Math.round(q.w * 100 / W)));
+  const diff = 100 - qs.reduce((a, q) => a + q.points, 0);
+  const adj = qs.filter(q => q.type === "mc").sort((a, b) => b.points - a.points)[0] || qs[0];
+  if (adj) adj.points += diff;
+  const essN = qs.filter(q => q.type === "essay").length;
+  const units = S.units.filter(u => opt.units.includes(u.id));
+  return {
+    id: "x" + Date.now().toString(36), createdAt: Date.now(), opt,
+    title: `${S.title} 모의고사`, scope: units.map(u => u.title).join(" · "),
+    timeLimitMin: opt.noTimer ? 0 : Math.ceil((qs.length - essN) * 2.2 + essN * 5),
+    questions: qs, answers: {}, flags: {}, rubric: {}, startAt: Date.now(), endAt: 0, submitted: false, recorded: false, retry: null
+  };
+}
+
+/* ================= router ================= */
+let timerH = null;
+function crumbs(parts) { $("#crumbs").innerHTML = parts.map(([t, h]) => h ? `<a href="${h}">${esc(t)}</a>` : `<b>${esc(t)}</b>`).join("<span>/</span>"); }
+function route() {
+  clearInterval(timerH); $("#tools").innerHTML = ""; closeModal();
+  // 주소: #home, #korean, #korean-learn, #korean-learn-<개념id>, #korean-exam, #korean-exam-run
+  const h = decodeURIComponent(location.hash.slice(1));
+  const m = h.match(new RegExp(`^(${ORDER.join("|")})(?:-(learn|exam)(?:-(.+))?)?$`));
+  const S = m && DATA[m[1]];
+  document.body.dataset.subj = S ? S.key : "";
+  if (!S) return home();
+  if (!m[2] || isEmpty(S)) return subjectHome(S);
+  if (m[2] === "learn") return m[3] && S._topics[m[3]] ? topicView(S, S._topics[m[3]]) : learnList(S);
+  return m[3] === "run" ? examRun(S) : examSetup(S);
+}
+window.addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
+
+/* ================= views ================= */
+function home() {
+  crumbs([]);
+  const tile = k => {
+    const S = DATA[k], color = k === "chemistry" ? "#1f8fa6" : "#e2506a";
+    if (isEmpty(S)) return `<a class="tile empty" href="#${k}" style="--tc:${color}"><span class="stripe"></span><span class="glyph">${S.icon}</span><div class="tn">${esc(S.title)}</div><div class="ts">자료를 주면 개념과 문제가 채워져요</div><div class="tm"><div><b>0</b>개념</div><div><b>—</b>최근 점수</div></div></a>`;
+    const learned = LS.get(K(S, "learned"), {}), done = S._list.filter(t => learned[t.id]).length;
+    const hist = LS.get(K(S, "hist"), []), last = hist[hist.length - 1];
+    return `<a class="tile" href="#${k}" style="--tc:${color}"><span class="stripe"></span><span class="glyph">${S.icon}</span>
+      <div class="tn">${esc(S.title)}</div><div class="ts">${esc(S.subtitle)}</div>
+      <div class="tm"><div><b>${S._list.length}</b>개념</div><div><b>${S.questions.length}</b>은행 문항</div><div><b>${last ? Math.round(last.got / last.max * 100) : "—"}</b>최근 점수</div></div>
+      <div class="bar2"><i style="width:${S._list.length ? done / S._list.length * 100 : 0}%"></i></div></a>`;
+  };
+  app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">study room</div><h1 class="big">오늘은 뭐부터 할까?</h1><p class="lead">과목을 고르면 개념학습과 매번 새로 뽑는 모의고사를 할 수 있어요.</p></div>
+    <div class="tiles pad">${ORDER.map(tile).join("")}</div></div>`;
+}
+
+function subjectHome(S) {
+  crumbs([[S.title]]);
+  if (isEmpty(S)) {
+    app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">${esc(S.subtitle)}</div><h1 class="big">${esc(S.title)}</h1>
+      <div class="emptybox"><div class="g">자료를 기다리는 중</div><p class="lead">교과서 PDF·뷰어 링크, 학습지 사진, 시험 범위를 Claude에게 주면<br>개념 정리와 문제은행이 여기에 채워져요.</p>
+      <code>/mock-exam 화학 교과서: (PDF 경로나 링크), 범위 ○○~○○쪽</code></div></div></div>`;
+    return;
+  }
+  const learned = LS.get(K(S, "learned"), {}), done = S._list.filter(t => learned[t.id]).length;
+  const hist = LS.get(K(S, "hist"), []);
+  const cur = LS.get(K(S, "exam"), null);
+  const st = stats(S);
+  const weak = S._list.map(t => [t, st[t.id]]).filter(([, s]) => s && s.n >= 3).map(([t, s]) => [t, Math.round(s.c / s.n * 100)]).filter(x => x[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 8);
+  const genCount = S._list.reduce((a, t) => a + (genFactOk(t) ? 1 : 0) + (t.pools || []).length, 0);
+  app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">${esc(S.subtitle)}</div><h1 class="big">${esc(S.title)}</h1>
+    <p class="lead">${S.units.map(u => esc(u.title)).join(" · ")}</p>
+    ${cur && !cur.submitted ? `<div class="resume"><b>풀던 모의고사가 있어요 (${Object.keys(cur.answers).length}/${cur.questions.length} 풀이)</b><a class="btn solid" href="#${S.key}-exam-run">이어서 풀기</a></div>` : ""}
+    <div class="modes">
+      <a class="mode" href="#${S.key}-learn"><span class="num">${done}/${S._list.length}</span><span class="mt">개념학습</span><span class="md">단원별 개념 정리 → OX 체크 → 바로 확인 문제.<br>학습 완료한 개념 ${done}개</span><span class="go">개념 보러 가기 →</span></a>
+      <a class="mode" href="#${S.key}-exam"><span class="num">${hist.length}회</span><span class="mt">모의고사</span><span class="md">풀 때마다 새로 뽑는 랜덤 시험.<br>문제은행 ${S.questions.length}문항 + 개념 데이터 ${genCount}종에서 자동 출제</span><span class="go">새 모의고사 뽑기 →</span></a>
+    </div>
+    <section class="panel"><h3>약한 개념</h3>${weak.length ? `<div class="weak">${weak.map(([t, p]) => `<a class="chip" href="#${S.key}-learn-${t.id}">${esc(t.title)} <em>${p}%</em></a>`).join("")}</div>` : `<p class="empty">아직 데이터가 부족해요. 모의고사나 확인 문제를 풀면 자주 틀리는 개념을 여기서 보여 줄게요.</p>`}</section>
+    <section class="panel"><h3>최근 모의고사</h3>${hist.length ? `<div class="hist">${hist.slice(-12).map(h => { const p = Math.round(h.got / h.max * 100); return `<div><b>${p}</b><i style="height:${Math.max(3, p)}%"></i><span>${new Date(h.at).getMonth() + 1}/${new Date(h.at).getDate()}</span></div>`; }).join("")}</div>` : `<p class="empty">아직 푼 모의고사가 없어요.</p>`}</section>
+  </div></div>`;
+}
+
+function learnList(S) {
+  crumbs([[S.title, `#${S.key}`], ["개념학습"]]);
+  const learned = LS.get(K(S, "learned"), {});
+  app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">concepts</div><h1 class="big">개념학습</h1><p class="lead">개념 정리를 읽고 OX와 확인 문제로 바로 점검하세요.</p></div><div style="margin-top:26px">
+    ${S.units.map(u => `<section class="unit"><div class="uh"><b>${esc(u.title)}</b><span>${esc(u.pages || "")}</span></div>
+      ${u.topics.map((t, i) => { const a = acc(S, t.id); return `<a class="trow" href="#${S.key}-learn-${t.id}"><span class="ix">${String(i + 1).padStart(2, "0")}</span><span class="tt">${esc(t.title)}</span><span class="acc${a != null && a < 60 ? " bad" : ""}">${a == null ? "—" : "정답률 " + a + "%"}</span><span class="st${learned[t.id] ? " done" : ""}">${learned[t.id] ? "✓" : ""}</span></a>`; }).join("")}
+    </section>`).join("")}</div></div>`;
+}
+
+function topicView(S, t) {
+  crumbs([[S.title, `#${S.key}`], ["개념학습", `#${S.key}-learn`], [t.title]]);
+  const learned = LS.get(K(S, "learned"), {});
+  const i = S._list.indexOf(t), prev = S._list[i - 1], next = S._list[i + 1];
+  app.innerHTML = `<div class="page"><article class="sheet">
+    <div class="kicker">${esc(t.unit.title)} · ${esc(t.unit.pages || "")}</div>
+    <h1 class="big" style="font-size:clamp(26px,4vw,36px)">${esc(t.title)}</h1>
+    <div class="concept scroller">${oldH(t.concept).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>
+    ${genFactOk(t) ? `<section class="sect"><h3>OX 체크 <small id="oxScore"></small></h3><div class="sub">맞는 설명이면 O, 틀린 설명이면 X</div><div id="ox"></div><button class="btn ghost" id="oxMore" style="margin-top:14px">다른 OX 뽑기</button></section>` : ""}
+    <section class="sect"><h3>확인 문제</h3><div class="sub">고르면 바로 채점돼요. 결과는 약한 개념 분석에 반영됩니다.</div><div id="cq"></div><button class="btn ghost" id="cqMore" style="margin-top:6px">새 문제 뽑기</button></section>
+    <div class="tfoot"><button class="btn ${learned[t.id] ? "ghost" : "solid"}" id="learnBtn">${learned[t.id] ? "✓ 학습 완료됨" : "학습 완료로 표시"}</button>
+      <div class="nav">${prev ? `<a class="btn ghost" href="#${S.key}-learn-${prev.id}">← ${esc(prev.title)}</a>` : ""}${next ? `<a class="btn ghost" href="#${S.key}-learn-${next.id}">${esc(next.title)} →</a>` : ""}</div></div>
+  </article></div>`;
+  const oxDraw = () => {
+    const T = t.facts?.t || [], F = t.facts?.f || [];
+    const items = shuffle([...sample(T, 3).map(x => ({ s: x, ok: true })), ...sample(F, 3).map(f => ({ s: f[0], ok: false, fix: f[1] }))]);
+    const box = $("#ox"); box.innerHTML = ""; let got = 0, done = 0;
+    $("#oxScore").textContent = `0/${items.length}`;
+    items.forEach(it => {
+      const r = el("div", "ox", `<div class="s">${rich(it.s)}</div><div class="b"><button data-v="1">O</button><button data-v="0">X</button></div><div class="fb"></div>`);
+      r.querySelectorAll("button").forEach(b => b.onclick = () => {
+        const right = (b.dataset.v === "1") === it.ok; b.classList.add("pick"); r.classList.add("done", right ? "right" : "wrong");
+        r.querySelector(".fb").innerHTML = (right ? `<b class="r">정답!</b> ` : `<b class="w">땡.</b> `) + (it.ok ? "맞는 설명이에요." : "틀린 설명 → " + rich(it.fix));
+        done++; if (right) got++; $("#oxScore").textContent = `${got}/${items.length}`; addStat(S, t.id, right);
+        if (done === items.length) toast(`OX ${got}/${items.length}`);
+      });
+      box.append(r);
+    });
+    math();
+  };
+  const cqDraw = () => {
+    const box = $("#cq"); box.innerHTML = "";
+    const qs = []; const sigs = new Set();
+    const fixed = shuffle(S.questions.filter(q => q.topic === t.id && q.type === "mc" && !q.passageRef)).slice(0, 1);
+    fixed.forEach(q => { qs.push(q); sigs.add(sig(q)); });
+    for (let k = 0; k < 12 && qs.length < 3; k++) { const q = genFor(S, t); if (q && !sigs.has(sig(q))) { qs.push(q); sigs.add(sig(q)); } }
+    qs.forEach((q, i) => {
+      const a = el("article", "q cq");
+      a.innerHTML = `<div class="qrow"><div class="qnum">${i + 1}.</div><div class="stem">${rich(q.stem)}</div></div>` +
+        (q.passage ? `<div class="box">${q.passageLabel !== "" ? `<span class="lbl">${esc(q.passageLabel || "보기")}</span>` : ""}${rich(q.passage)}</div>` : "") +
+        `<ol class="choices${q.choices.every(c => plain(c).length <= 12) ? " grid" : ""}">${q.choices.map((c, j) => `<li><button class="ch" data-i="${j + 1}"><span class="c">${j + 1}</span><span>${rich(c)}</span></button></li>`).join("")}</ol><div class="sol"></div>`;
+      a.querySelectorAll(".ch").forEach(b => b.onclick = () => {
+        if (a.classList.contains("done")) return;
+        const v = +b.dataset.i, ok = v === q.answer; a.classList.add("done");
+        a.querySelectorAll(".ch").forEach(x => { const j = +x.dataset.i; x.classList.toggle("sel", j === v); x.classList.toggle("right", j === q.answer); x.classList.toggle("wrongpick", j === v && !ok); });
+        a.querySelector(".qnum").insertAdjacentHTML("beforeend", markSvg(ok ? "o" : "x"));
+        a.querySelector(".sol").innerHTML = `<span class="ans">정답 ${CIRC[q.answer - 1]}</span><span class="yours">${ok ? "맞았어요" : "내 답 " + CIRC[v - 1]}</span><div class="exp">${rich(q.explanation || "")}</div>`;
+        addStat(S, t.id, ok); math();
+      });
+      box.append(a);
+    });
+    math();
+  };
+  if (genFactOk(t)) { oxDraw(); $("#oxMore").onclick = oxDraw; }
+  cqDraw(); $("#cqMore").onclick = cqDraw;
+  $("#learnBtn").onclick = () => { const l = LS.get(K(S, "learned"), {}); l[t.id] = !l[t.id]; LS.set(K(S, "learned"), l); const b = $("#learnBtn"); b.textContent = l[t.id] ? "✓ 학습 완료됨" : "학습 완료로 표시"; b.className = "btn " + (l[t.id] ? "ghost" : "solid"); if (l[t.id]) toast("학습 완료!"); };
+}
+
+function examSetup(S) {
+  crumbs([[S.title, `#${S.key}`], ["모의고사"]]);
+  const def = { units: S.units.map(u => u.id), count: 20, weak: false, noTimer: false };
+  const o = { ...def, ...LS.get(K(S, "opt"), {}) };
+  o.units = o.units.filter(id => S.units.some(u => u.id === id)); if (!o.units.length) o.units = def.units;
+  const cur = LS.get(K(S, "exam"), null);
+  app.innerHTML = `<div class="page"><div class="sheet">
+    <div class="kicker">random mock exam</div><h1 class="big" style="font-size:clamp(28px,4vw,40px)">새 모의고사 뽑기</h1>
+    <p class="lead">문제은행과 개념 데이터에서 매번 다른 조합으로 출제해요. 안 풀어 본 문제를 먼저 내요.</p>
+    ${cur && !cur.submitted ? `<div class="resume"><b>풀던 모의고사가 있어요. 새로 뽑으면 사라져요.</b><a class="btn ghost" href="#${S.key}-exam-run">이어서 풀기</a></div>` : ""}
+    <div class="setup">
+      <div class="row"><label>범위</label><div class="weak" id="uSel">${S.units.map(u => `<span class="chip${o.units.includes(u.id) ? " on" : ""}" data-id="${u.id}">${esc(u.title)}</span>`).join("")}</div></div>
+      <div class="row"><label>문항 수</label><div class="seg" id="cSel">${[10, 15, 20, 25, 30].map(n => `<button data-v="${n}" class="${o.count === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
+      <div class="row"><label>출제 방식</label><div><div class="seg" id="wSel"><button data-v="0" class="${!o.weak ? "on" : ""}">골고루</button><button data-v="1" class="${o.weak ? "on" : ""}">약한 개념 위주</button></div><div class="hint" style="margin-top:6px">약한 개념 위주: 정답률이 낮은 개념에서 더 많이 출제</div></div></div>
+      <div class="row"><label>시간</label><div class="seg" id="tSel"><button data-v="0" class="${!o.noTimer ? "on" : ""}">자동 제한</button><button data-v="1" class="${o.noTimer ? "on" : ""}">제한 없음</button></div></div>
+      <div class="row"><label></label><div><button class="btn solid big" id="go">모의고사 시작 →</button></div></div>
+    </div></div></div>`;
+  const seg = (id, f) => $$(`#${id} button`).forEach(b => b.onclick = () => { $$(`#${id} button`).forEach(x => x.classList.remove("on")); b.classList.add("on"); f(b.dataset.v); });
+  seg("cSel", v => o.count = +v); seg("wSel", v => o.weak = v === "1"); seg("tSel", v => o.noTimer = v === "1");
+  $$("#uSel .chip").forEach(c => c.onclick = () => { const id = c.dataset.id; if (o.units.includes(id)) { if (o.units.length === 1) return toast("범위를 하나 이상 골라 주세요"); o.units = o.units.filter(x => x !== id); } else o.units.push(id); c.classList.toggle("on"); });
+  $("#go").onclick = () => startExam(S, o);
+}
+function startExam(S, o) {
+  LS.set(K(S, "opt"), o);
+  LS.set(K(S, "exam"), buildExam(S, o));
+  location.hash = `#${S.key}-exam-run`;
+}
+
+/* ================= exam run ================= */
+const markSvg = st => st === "o" ? `<svg class="mark" viewBox="0 0 56 56"><circle cx="24" cy="26" r="20" transform="rotate(-80 24 26)"/></svg>`
+  : st === "t" ? `<svg class="mark" viewBox="0 0 56 56"><path d="M24 6 L44 42 L4 42 Z"/></svg>` : `<svg class="mark" viewBox="0 0 56 56"><path d="M8 46 L44 4"/></svg>`;
+const norm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[\s.,·'"`()\[\]{}‘’“”]/g, "");
+
+function examRun(S) {
+  const E = LS.get(K(S, "exam"), null);
+  if (!E) { location.hash = `#${S.key}-exam`; return; }
+  crumbs([[S.title, `#${S.key}`], ["모의고사", `#${S.key}-exam`], ["시험 중"]]);
+  const Q = E.questions, save = () => LS.set(K(S, "exam"), E);
+  const tools = $("#tools");
+  tools.innerHTML = `<span class="prog" id="prog"></span><span class="timer" id="timer">--:--</span><button class="icon-btn omr-t" id="omrT" aria-label="답안지">▦</button><button class="btn solid" id="sub1">제출</button>`;
+  app.innerHTML = `<div class="xwrap"><main class="sheet" id="sheet">
+      <section class="xhead"><div class="h1"><div class="kicker">${esc(S.subtitle)} · ${new Date(E.createdAt).toLocaleDateString("ko-KR")}</div><h1>${esc(E.title)}</h1><div class="scope">${esc(E.scope)}</div></div>
+        <div class="meta"><div><span>문항</span><b>${Q.length}</b></div><div><span>배점</span><b>100</b></div><div><span>시간</span><b>${E.timeLimitMin ? E.timeLimitMin + "분" : "∞"}</b></div></div>
+        <div class="score"><span class="n" id="scoreN">0</span><span class="d" id="scoreD"></span></div></section>
+      <section class="report" id="report"></section><div id="qs"></div></main>
+    <aside class="omr" id="omr"><div class="oh2"><b>답 안 지</b><span id="omrCount"></span></div><div class="olist" id="olist"></div><div class="ofoot"><button class="btn solid" id="sub2">답안 제출</button></div></aside></div>`;
+  const qs = $("#qs"), olist = $("#olist"), shown = new Set();
+  for (const q of Q) {
+    if (q.passageRef && S.passages[q.passageRef] && !shown.has(q.passageRef)) {
+      shown.add(q.passageRef);
+      const p = S.passages[q.passageRef], ns = Q.filter(x => x.passageRef === p.id).map(x => x.n);
+      const g = el("section", "group"); g.dataset.refs = ns.join(",");
+      g.innerHTML = `<div class="gh">[${ns.length > 1 ? ns[0] + "~" + ns[ns.length - 1] : ns[0]}] ${esc(p.instruction || "다음 글을 읽고 물음에 답하시오.")}</div><div class="gtext">${p.title ? `<div style="text-align:center;font-weight:700">${rich(p.title)}</div>` : ""}${rich(p.text)}${p.author ? `<div class="ga">- ${rich(p.author)} -</div>` : ""}</div>`;
+      qs.append(g);
+    }
+    const a = el("article", "q"); a.id = "q-" + q.n;
+    a.innerHTML = `<div class="qrow"><div class="qnum">${q.n}.</div><div class="stem">${rich(q.stem)} <span class="pts">[${q.points}점]</span></div></div>`;
+    const flag = el("button", "flag", "☆"); flag.onclick = () => { E.flags[q.n] = !E.flags[q.n]; save(); paint(); }; a.append(flag);
+    if (q.passage) a.insertAdjacentHTML("beforeend", `<div class="box">${q.passageLabel !== "" ? `<span class="lbl">${esc(q.passageLabel || "보기")}</span>` : ""}${rich(q.passage)}</div>`);
+    if (q.type === "mc") {
+      const ol = el("ol", "choices" + (q.choices.every(c => plain(c).length <= 12) ? " grid" : ""));
+      q.choices.forEach((c, i) => { const li = el("li"), b = el("button", "ch", `<span class="c">${i + 1}</span><span>${rich(c)}</span>`); b.dataset.i = i + 1; b.onclick = () => pickA(q, i + 1); li.append(b); ol.append(li); });
+      a.append(ol);
+    } else if (q.type === "short") {
+      const f = el("div", "field", "<label>답</label>"), inp = el("input", "short"); inp.placeholder = "답을 입력하세요"; inp.autocomplete = "off";
+      inp.oninput = () => { E.answers[q.n] = inp.value; save(); paintOmr(); paintProg(); }; f.append(inp); a.append(f);
+    } else {
+      const t = el("textarea", "essay"); t.placeholder = "답안을 작성하세요"; t.oninput = () => { E.answers[q.n] = t.value; save(); paintOmr(); paintProg(); }; a.append(t);
+    }
+    const tp = S._topics[q.topic];
+    a.insertAdjacentHTML("beforeend", `<div class="tags">${tp ? `<span class="tag">${esc(tp.title)}</span>` : ""}${q.difficulty ? `<span class="tag">난이도 ${esc(q.difficulty)}</span>` : ""}${q.gen ? `<span class="tag gen">자동 출제</span>` : ""}</div><div class="sol"></div>`);
+    qs.append(a);
+    const r = el("div", "orow"); r.dataset.n = q.n;
+    const on = el("button", "onum", q.n); on.onclick = () => jump(q.n); r.append(on);
+    if (q.type === "mc") { const bub = el("div", "bub"); q.choices.forEach((_, i) => { const b = el("button", "", i + 1); b.dataset.i = i + 1; b.onclick = () => pickA(q, i + 1); bub.append(b); }); r.append(bub); }
+    else { const t = el("div", "otext"); t.onclick = () => jump(q.n); r.append(t); }
+    olist.append(r);
+  }
+  function jump(n) { const t = $("#q-" + n); t.scrollIntoView({ block: "start" }); const f = t.querySelector("input,textarea"); if (f && !E.submitted) setTimeout(() => f.focus({ preventScroll: true }), 350); $("#omr").classList.remove("open"); }
+  function pickA(q, i) { if (E.submitted) return; E.answers[q.n] = E.answers[q.n] === i ? undefined : i; save(); paint(); }
+  const pool = () => E.retry ? Q.filter(q => E.retry.includes(q.n)) : Q;
+  const answered = q => { const a = E.answers[q.n]; return a != null && String(a).trim() !== ""; };
+  function grade(q) {
+    const a = E.answers[q.n];
+    if (q.type === "mc") return { got: a === q.answer ? q.points : 0, status: a === q.answer ? "o" : "x" };
+    if (q.type === "short") { const ok = a != null && norm(a) !== "" && [].concat(q.answer).some(x => norm(x) === norm(a)); return { got: ok ? q.points : 0, status: ok ? "o" : "x" }; }
+    const rb = q.rubric || [], ch = E.rubric[q.n] || {}, rs = rb.reduce((s, r) => s + r.points, 0) || 1;
+    const got = Math.round(rb.reduce((s, r, i) => s + (ch[i] ? r.points : 0), 0) / rs * q.points);
+    return { got, status: got >= q.points ? "o" : got > 0 ? "t" : "x", essay: true };
+  }
+  function renderSol(q) {
+    const box = $(`#q-${q.n} .sol`), a = E.answers[q.n]; let h = "";
+    if (q.type === "mc") h += `<span class="ans">정답 ${CIRC[q.answer - 1]}</span><span class="yours">내 답: ${a ? CIRC[a - 1] : "무응답"}</span>`;
+    else if (q.type === "short") h += `<span class="ans">정답 ${esc([].concat(q.answer)[0])}</span><span class="yours">내 답: ${a ? esc(a) : "무응답"}</span>`;
+    else {
+      h += `<span class="ans">자가 채점</span><span class="yours" id="es-${q.n}"></span>`;
+      if (q.modelAnswer) h += `<div class="model"><b>예시 답안</b><br>${rich(q.modelAnswer)}</div>`;
+      h += `<div class="rubric">${(q.rubric || []).map((r, i) => `<div class="rb${(E.rubric[q.n] || {})[i] ? " on" : ""}" data-i="${i}"><span class="box2">✓</span><span>${rich(r.desc)} <span class="pts">(${r.points}점)</span></span></div>`).join("")}</div>`;
+    }
+    if (q.explanation) h += `<div class="exp">${rich(q.explanation)}</div>`;
+    const src = (q.sources || []).map(id => S.sources[id]).filter(Boolean);
+    const tp = S._topics[q.topic];
+    h += `<div class="srcs">${src.map(s => `<span class="src">${esc(s)}</span>`).join("")}${tp ? `<a class="src" href="#${S.key}-learn-${tp.id}">↗ 개념: ${esc(tp.title)}</a>` : ""}</div>`;
+    box.innerHTML = h;
+    box.querySelectorAll(".rb").forEach(rb => rb.onclick = () => { const i = rb.dataset.i; E.rubric[q.n] = E.rubric[q.n] || {}; E.rubric[q.n][i] = !E.rubric[q.n][i]; save(); rb.classList.toggle("on"); results(); });
+  }
+  function results() {
+    const P = pool(); let got = 0, max = 0; const tps = {};
+    for (const q of Q) {
+      const num = $(`#q-${q.n} .qnum`); num.querySelector(".mark")?.remove();
+      const orow = olist.querySelector(`.orow[data-n="${q.n}"]`); orow.querySelector(".res")?.remove();
+      if (!P.includes(q)) continue;
+      const g = grade(q); got += g.got; max += q.points;
+      num.insertAdjacentHTML("beforeend", markSvg(g.status));
+      orow.insertAdjacentHTML("beforeend", `<span class="res">${g.status === "o" ? "○" : g.status === "t" ? "△" : "／"}</span>`);
+      if (g.essay) { const e = $("#es-" + q.n); if (e) e.textContent = `${g.got} / ${q.points}점`; }
+      tps[q.topic] = tps[q.topic] || { g: 0, m: 0 }; tps[q.topic].g += g.got; tps[q.topic].m += q.points;
+    }
+    $("#scoreN").textContent = got; $("#scoreD").textContent = `/ ${max}`;
+    if (!E.retry) { const H = LS.get(K(S, "hist"), []); const h = H.find(x => x.id === E.id); if (h) { h.got = got; h.max = max; LS.set(K(S, "hist"), H); } }
+    const wrong = P.filter(q => grade(q).status !== "o");
+    const used = E.endAt ? Math.round((E.endAt - E.startAt) / 60000) : null;
+    const tl = Object.entries(tps).sort((a, b) => a[1].g / a[1].m - b[1].g / b[1].m);
+    const weakT = tl.filter(([, v]) => v.g / v.m < .6).map(([id]) => S._topics[id]).filter(Boolean);
+    $("#report").innerHTML = `<h2>${E.retry ? "오답 재도전 결과" : "채점 결과"} · ${max ? Math.round(got / max * 100) : 0}점 환산</h2>
+      <div class="sub">${P.length}문항 중 ${P.length - wrong.length}개 맞음${used != null ? ` · 풀이 시간 ${used}분` : ""}${Q.some(q => q.type === "essay") ? " · 서술형은 채점 기준을 체크하면 점수에 반영돼요" : ""}</div>
+      ${tl.map(([id, v]) => { const p = Math.round(v.g / v.m * 100), t = S._topics[id]; return `<div class="topic${p < 60 ? " weak" : ""}"><a href="#${S.key}-learn-${id}">${esc(t ? t.title : id)}</a><span class="tr"><i style="width:${p}%"></i></span><span class="pc">${p}%</span></div>`; }).join("")}
+      ${weakT.length ? `<div class="sub" style="margin-top:14px">복습 추천: ${weakT.map(t => `<a class="chip" style="margin:4px 4px 0 0" href="#${S.key}-learn-${t.id}">${esc(t.title)}</a>`).join("")}</div>` : ""}
+      <div class="ractions"><button class="btn solid" id="newX">새 모의고사 뽑기</button>
+        ${wrong.length ? `<button class="btn ghost" id="retryX">틀린 문제만 다시 (${wrong.length})</button>` : ""}
+        ${E.retry ? `<button class="btn ghost" id="allX">전체 결과 보기</button>` : ""}</div>`;
+    $("#newX").onclick = () => startExam(S, E.opt);
+    $("#retryX")?.addEventListener("click", () => { const ids = wrong.map(q => q.n); ids.forEach(n => { delete E.answers[n]; delete E.rubric[n]; }); E.retry = ids; E.submitted = false; save(); mode(); toast(`${ids.length}문제 다시 도전!`); scrollTo(0, 0); });
+    $("#allX")?.addEventListener("click", () => { E.retry = null; E.submitted = true; save(); mode(); });
+  }
+  function paintOmr() {
+    for (const q of Q) {
+      const r = olist.querySelector(`.orow[data-n="${q.n}"]`), a = E.answers[q.n];
+      r.querySelector(".onum").classList.toggle("flagged", !!E.flags[q.n]);
+      if (q.type === "mc") r.querySelectorAll(".bub button").forEach(b => { b.classList.toggle("sel", +b.dataset.i === a); b.classList.toggle("right", E.submitted && +b.dataset.i === q.answer); });
+      else { const t = r.querySelector(".otext"), v = String(a ?? "").trim(); t.textContent = v ? (q.type === "essay" ? "작성함 ✎" : v) : (q.type === "essay" ? "서술형" : "단답형"); t.classList.toggle("filled", !!v); }
+    }
+  }
+  function paintProg() { const P = pool(), n = P.filter(answered).length; $("#prog").textContent = `${n}/${P.length} 풀이`; $("#omrCount").textContent = `${n}/${P.length}`; }
+  function paint() {
+    for (const q of Q) {
+      const art = $("#q-" + q.n), a = E.answers[q.n], f = art.querySelector(".flag");
+      f.classList.toggle("on", !!E.flags[q.n]); f.textContent = E.flags[q.n] ? "★" : "☆";
+      if (q.type === "mc") art.querySelectorAll(".ch").forEach(b => { const i = +b.dataset.i; b.classList.toggle("sel", i === a); b.classList.toggle("right", E.submitted && i === q.answer); b.classList.toggle("wrongpick", E.submitted && i === a && a !== q.answer); });
+      else { const fld = art.querySelector("input,textarea"); if (fld.value !== (a ?? "")) fld.value = a ?? ""; }
+    }
+    paintOmr(); paintProg();
+  }
+  function mode() {
+    const P = E.retry;
+    for (const q of Q) { const hide = P && !P.includes(q.n); $("#q-" + q.n).classList.toggle("hidden", !!hide); olist.querySelector(`.orow[data-n="${q.n}"]`).classList.toggle("off", !!hide); }
+    $$(".group").forEach(g => g.classList.toggle("hidden", !!P && !g.dataset.refs.split(",").some(n => P.includes(+n))));
+    $("#sheet").classList.toggle("done", E.submitted); $("#omr").classList.toggle("done", E.submitted);
+    $("#sub1").textContent = E.submitted ? "결과" : "제출"; $("#sub2").textContent = E.submitted ? "결과 보기" : "답안 제출";
+    if (E.submitted) { Q.forEach(renderSol); results(); }
+    else { $("#report").innerHTML = ""; $$(".mark", $("#qs")).forEach(m => m.remove()); $$(".res", olist).forEach(m => m.remove()); }
+    paint(); math();
+  }
+  function tick() {
+    const t = $("#timer"); if (!t) return;
+    const end = E.submitted && E.endAt ? E.endAt : Date.now(), s = Math.floor((end - E.startAt) / 1000);
+    const f = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
+    if (!E.timeLimitMin) { t.textContent = "⏱ " + f(s); return; }
+    const left = E.timeLimitMin * 60 - s;
+    if (left >= 0) { t.textContent = f(left); t.classList.toggle("warn", left <= 300); }
+    else { t.textContent = "+" + f(-left); t.classList.add("warn"); if (!tick.told && !E.submitted) { tick.told = true; toast("시간 종료! 계속 풀 수는 있어요"); } }
+  }
+  tick.told = false; timerH = setInterval(tick, 500); tick();
+  const submitFlow = () => {
+    if (E.submitted) { $("#report").scrollIntoView({ block: "start" }); $("#omr").classList.remove("open"); return; }
+    const P = pool(), un = P.filter(q => !answered(q)).map(q => q.n), fl = P.filter(q => E.flags[q.n]).map(q => q.n);
+    modal(`<div class="kicker">submit</div><h2>답안을 제출할까요?</h2><p>${un.length ? `아직 안 푼 문제: <b>${un.join(", ")}번</b>` : "모든 문제에 답했어요."}${fl.length ? `<br>다시 볼 문제: ${fl.join(", ")}번` : ""}</p>
+      <div class="row2"><button class="btn ghost" id="mNo">계속 풀기</button><button class="btn solid" id="mYes">제출하고 채점</button></div>`, c => {
+      $("#mNo", c).onclick = closeModal;
+      $("#mYes", c).onclick = () => {
+        closeModal(); E.submitted = true; E.endAt = E.endAt || Date.now();
+        if (!E.recorded && !E.retry) {
+          E.recorded = true;
+          Q.forEach(q => { if (q.type !== "essay") addStat(S, q.topic, grade(q).status === "o"); });
+          const seen = new Set(LS.get(K(S, "seen"), [])); Q.forEach(q => q.id && seen.add(q.id));
+          const ids = S.questions.map(q => q.id); LS.set(K(S, "seen"), ids.every(id => seen.has(id)) ? [] : [...seen]);
+          const H = LS.get(K(S, "hist"), []); H.push({ id: E.id, at: Date.now(), got: 0, max: 100, n: Q.length }); LS.set(K(S, "hist"), H.slice(-40));
+        } else if (E.retry) { E.retry.forEach(n => { const q = Q[n - 1]; if (q.type !== "essay") addStat(S, q.topic, grade(q).status === "o"); }); }
+        save(); mode(); scrollTo(0, 0);
+      };
+    });
+  };
+  $("#sub1").onclick = submitFlow; $("#sub2").onclick = submitFlow;
+  $("#omrT").onclick = () => $("#omr").classList.toggle("open");
+  mode();
+}
+
+/* ================= theme ================= */
+$("#themeBtn").onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; LS.set("study:theme", r.dataset.theme); };
+{ const th = LS.get("study:theme", null); if (th) document.documentElement.dataset.theme = th; }
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); $("#omr")?.classList.remove("open"); } });
+window.__study = { DATA, buildExam, genFor, oldText, OH_FONT };
+if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
+route();
+})();
+</script>
+</body>
+</html>
