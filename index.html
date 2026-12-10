@@ -24,6 +24,7 @@
   --mono:"IBM Plex Mono",ui-monospace,monospace; --hand:"Nanum Pen Script",cursive;
 }
 body[data-subj="chemistry"]{--acc:#1f8fa6;--acc-soft:#dff2f5}
+body[data-subj="datascience"]{--acc:#6a4fd8;--acc-soft:#ebe6fb}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#1d1c19; --paper2:#26241f; --ink:#ebe5d6; --muted:#9c9582; --rule:#3a3730;
   --acc:#ff7088; --acc-soft:#3a2228; --pen:#ff5b4f; --hl:#5c6a10; --ok:#4fd08f; --bg:#121110; --shadow:0 18px 40px -18px #000c; color-scheme:dark;
@@ -34,12 +35,15 @@ body[data-subj="chemistry"]{--acc:#1f8fa6;--acc-soft:#dff2f5}
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-subj="chemistry"]{--acc:#4cc9e0;--acc-soft:#16343a}}
 :root[data-theme="dark"] body[data-subj="chemistry"]{--acc:#4cc9e0;--acc-soft:#16343a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-subj="datascience"]{--acc:#a594ff;--acc-soft:#2a2440}}
+:root[data-theme="dark"] body[data-subj="datascience"]{--acc:#a594ff;--acc-soft:#2a2440}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 a{color:inherit;text-decoration:none}
 .sub2{font-size:14.5px;color:var(--muted);line-height:1.75;margin:10px 0 0}
+code{font-family:var(--mono);font-size:.88em;background:var(--paper2);padding:1px 6px;border-radius:5px;word-break:break-all}
 .oh{font-family:"HCR Batang","함초롬바탕","Malgun Gothic","맑은 고딕",serif;font-weight:400}
 .ohi{display:inline-block;vertical-align:-.25em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--paper)}
@@ -336,6 +340,7 @@ h1.big{font-family:var(--serif);font-weight:800;font-size:clamp(30px,5vw,46px);l
 <script src="data/korean.js"></script>
 <script src="data/korean-q.js"></script>
 <script src="data/korean-texts.js"></script>
+<script src="data/datascience.js"></script>
 <script src="data/chemistry.js"></script>
 <script src="data/oh-img.js"></script>
 <script>
@@ -395,7 +400,7 @@ window.addEventListener("load", math);
 
 /* ================= data ================= */
 const DATA = window.STUDY_DATA || {};
-const ORDER = ["korean", "chemistry"].filter(k => DATA[k]);
+const ORDER = ["korean", "datascience", "chemistry"].filter(k => DATA[k]);
 for (const k of ORDER) {
   const S = DATA[k];
   S.units = S.units || []; S.questions = S.questions || []; S.passages = S.passages || {}; S.sources = S.sources || {};
@@ -444,10 +449,130 @@ function genPool(S, t, p) {
     explanation: opts.map((o, i) => `${CIRC[i]} ${o === right ? "<b class='okm'>" + L + "</b>" : (o[1].length ? o[1].join(", ") : "해당 없음")}`).join("<br>")
   };
 }
+/* 계산·적용형 생성기 (topic.gens 에 이름을 적으면 사용). 숫자를 매번 무작위로 바꿔 출제 */
+const RI = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const f3 = x => (Math.round(x * 1000) / 1000).toFixed(3);
+const fN = x => String(+(+x).toFixed(3));
+const numSort = (a, b) => parseFloat(a.replace(/[^\d.\-]/g, "")) - parseFloat(b.replace(/[^\d.\-]/g, ""));
+function mkMC(stem, correct, cands, fill, exp, sortFn) {
+  const out = [correct];
+  for (const c of cands) if (out.length < 5 && c != null && !out.includes(c)) out.push(c);
+  for (let k = 0; out.length < 5 && fill && k < 80; k++) { const c = fill(); if (!out.includes(c)) out.push(c); }
+  const ch = sortFn ? out.slice().sort(sortFn) : shuffle(out);
+  return { type: "mc", stem, choices: ch, answer: ch.indexOf(correct) + 1, explanation: exp };
+}
+const giniOf = (...n) => { const t = n.reduce((a, b) => a + b, 0); return t ? 1 - n.reduce((s, x) => s + (x / t) ** 2, 0) : 0; };
+const GENS = {
+  listidx() {
+    const a = sample(["사과", "바나나", "체리", "포도", "수박", "딸기", "귤", "배"], RI(5, 6)), n = a.length;
+    const Q = s => `‘${s}’`, L = x => `[${x.map(s => `'${s}'`).join(", ")}]`;
+    const head = `리스트 <code>a = ${L(a)}</code> 에서`;
+    const v = RI(0, 3);
+    if (v === 0) {
+      const i = RI(-n, n - 1), ans = a[(i + n) % n];
+      return mkMC(`${head} <code>a[${i}]</code>의 값은?`, Q(ans), a.filter(x => x !== ans).map(Q), null,
+        `${i < 0 ? "음수 인덱스는 뒤에서 센다(-1 = 마지막 칸)" : "인덱스는 0부터 센다(맨 앞에서 몇 칸 떨어졌나)"} → <b>${Q(ans)}</b>`);
+    }
+    if (v === 1) {
+      const s = RI(0, n - 2), e = RI(s + 1, n), c = e - s;
+      return mkMC(`${head} <code>a[${s}:${e}]</code>에 들어 있는 값의 개수는?`, `${c}개`, [`${c + 1}개`, `${c - 1}개`, `${c + 2}개`, `${e}개`], () => `${RI(0, n)}개`,
+        `끝 번호 칸(${e}번)은 포함되지 않으므로 개수 = 끝 − 시작 = ${e} − ${s} = <b>${c}개</b>`, numSort);
+    }
+    if (v === 2) {
+      const s = RI(0, n - 3), e = RI(s + 2, n - 1);
+      return mkMC(`${head} <code>a[${s}:${e}]</code>의 결과는?`, L(a.slice(s, e)), [L(a.slice(s, e + 1)), L(a.slice(s + 1, e + 1)), s > 0 ? L(a.slice(s - 1, e)) : null, L(a.slice(s + 1, e)), L(a.slice(s, e - 1))], null,
+        `눈금 ${s}부터 눈금 ${e}까지 자른다 — 인덱스 ${s}~${e - 1}번(끝 ${e}번 제외) → <b>${L(a.slice(s, e))}</b>`);
+    }
+    const nums = sample([...Array(60)].map((_, k) => k + 40), 9), t = [nums.slice(0, 3), nums.slice(3, 6), nums.slice(6, 9)];
+    const i = RI(0, 2), j = RI(0, 2), ans = String(t[i][j]);
+    return mkMC(`2차원 리스트 <code>t = [[${t[0].join(", ")}], [${t[1].join(", ")}], [${t[2].join(", ")}]]</code> 에서 <code>t[${i}][${j}]</code>의 값은?`, ans,
+      [String(t[j][i]), ...nums.map(String)], null, `[행][열] 순서: ${i}번 행 [${t[i].join(", ")}]의 ${j}번 칸 → <b>${ans}</b>${t[j][i] !== t[i][j] ? ` (t[${j}][${i}] = ${t[j][i]}은 다른 칸)` : ""}`, numSort);
+  },
+  axis() {
+    const fmt = s => s.length ? `(${s.join(", ")}${s.length === 1 ? "," : ""})` : "()";
+    const v = RI(0, 2);
+    if (v === 0) {
+      const d = RI(2, 3), shp = sample([2, 3, 4, 5, 6, 7, 8, 9], d), ax = RI(0, d - 1), neg = ax === d - 1 && Math.random() < .35;
+      const drop = k => fmt(shp.filter((_, m) => m !== k)), res = drop(ax);
+      return mkMC(`모양(shape)이 ${fmt(shp)}인 넘파이 배열을 <code>np.sum(배열, axis=${neg ? -1 : ax})</code>로 더하면 결과의 모양은?`, res,
+        [...shp.map((_, k) => drop(k)), fmt(shp), fmt(shp.map((x, m) => m === ax ? 1 : x)), "()"], null,
+        `axis=k로 더하면 모양의 k번째 숫자가 사라진다${neg ? " (axis=-1 = 마지막 축)" : ""} → ${fmt(shp)}에서 ${shp[ax]}이(가) 사라져 <b>${res}</b>`);
+    }
+    if (v === 1) {
+      const st = RI(15, 35), sub = RI(3, 8), who = Math.random() < .5;
+      const ch = ["axis=0", "axis=1", "axis=2", "axis 없이"], ans = who ? "axis=1" : "axis=0";
+      return { type: "mc", stem: `점수표 배열의 모양이 (학생 ${st}명, 과목 ${sub}개) = (${st}, ${sub})이다. <b>${who ? "학생별 총점" : "과목별 합계"}</b>을 구하려면 어떤 axis로 더해야 하는가?`, choices: ch, answer: ch.indexOf(ans) + 1,
+        explanation: who ? `학생별 총점 = 과목 칸(1번 축)을 눌러 없앤다 → axis=1, 결과 모양 (${st},)` : `과목별 합계 = 학생 칸(0번 축)을 눌러 없앤다 → axis=0, 결과 모양 (${sub},)` };
+    }
+    const m = [[RI(1, 9), RI(1, 9), RI(1, 9)], [RI(1, 9), RI(1, 9), RI(1, 9)]], ax = RI(0, 1);
+    const s0 = [0, 1, 2].map(j => m[0][j] + m[1][j]), s1 = m.map(r => r[0] + r[1] + r[2]), vec = x => `[${x.join(" ")}]`;
+    const ans = ax ? vec(s1) : vec(s0);
+    return mkMC(`<code>a = np.array([[${m[0].join(", ")}], [${m[1].join(", ")}]])</code> 일 때 <code>np.sum(a, axis=${ax})</code>의 결과는?`, ans,
+      [ax ? vec(s0) : vec(s1), String(s1[0] + s1[1]), vec(m[0]), vec((ax ? s1 : s0).slice().reverse())], null,
+      ax ? `axis=1 → 줄마다(가로로) 더해 2개: ${m.map(r => r.join("+")).join(", ")} → <b>${ans}</b>` : `axis=0 → 세로로 눌러 칸마다 3개: ${[0, 1, 2].map(j => m[0][j] + "+" + m[1][j]).join(", ")} → <b>${ans}</b>`);
+  },
+  gini() {
+    const nm = pick([["레드", "화이트"], ["도미", "빙어"], ["합격", "불합격"], ["스팸", "정상"]]);
+    const tot = RI(4, 40) * 5, a = RI(0, tot), b = tot - a, p = a / tot, q = b / tot, g = giniOf(a, b);
+    return mkMC(`결정 트리의 한 노드에 ${nm[0]} ${a}개, ${nm[1]} ${b}개가 모였다(value = [${a}, ${b}]). 이 노드의 지니 불순도는? (소수 셋째 자리 반올림)`, f3(g),
+      [f3(p * p + q * q), f3(Math.abs(p - q)), f3(g / 2), f3(Math.min(p, q)), f3(2 * g)], () => f3(Math.random() * .5),
+      `지니 = 1 − (${f3(p)}² + ${f3(q)}²) = <b>${f3(g)}</b>. 한쪽만 있으면 0(순수), 반반이면 0.5(최대로 섞임).`, numSort);
+  },
+  infogain() {
+    for (let tries = 0; tries < 30; tries++) {
+      const r = RI(20, 200), w = RI(20, 200), r1 = RI(0, r), w1 = RI(0, w), nL = r1 + w1, nR = r + w - nL, N = r + w;
+      if (nL < 5 || nR < 5) continue;
+      const gp = +f3(giniOf(r, w)), gl = +f3(giniOf(r1, w1)), gr = +f3(giniOf(r - r1, w - w1));
+      const wavg = (nL * gl + nR * gr) / N, gain = gp - wavg, avg = (gl + gr) / 2;
+      if (gain < 0.01) continue;
+      const table = `<table class="ct" style="max-width:420px"><tr><th></th><th>샘플 수</th><th>지니</th></tr><tr><td>부모</td><td>${N}</td><td>${gp.toFixed(3)}</td></tr><tr><td>왼쪽 자식</td><td>${nL}</td><td>${gl.toFixed(3)}</td></tr><tr><td>오른쪽 자식</td><td>${nR}</td><td>${gr.toFixed(3)}</td></tr></table>`;
+      const calc = `가중평균 지니 = (${nL}×${gl.toFixed(3)} + ${nR}×${gr.toFixed(3)}) ÷ ${N} = ${f3(wavg)}`;
+      if (Math.random() < .45) return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 자식들의 <b>가중평균 지니</b>는? (소수 셋째 자리 반올림)${table}`, f3(wavg),
+        [f3(avg), f3(gain), f3(gp), f3(Math.max(gl, gr))], () => f3(Math.random() * .5), `${calc}. 단순 평균(${f3(avg)})이 아니라 샘플 수로 가중한다.`, numSort);
+      return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 이 질문의 <b>정보 이득</b>은? (소수 셋째 자리 반올림)${table}`, f3(gain),
+        [f3(gp - avg), f3(wavg), f3(Math.abs(gp - gl)), f3(Math.abs(gp - gr))], () => f3(Math.random() * .3), `${calc} → 정보 이득 = 부모 지니 − 가중평균 = ${gp.toFixed(3)} − ${f3(wavg)} = <b>${f3(gain)}</b>. 클수록 좋은 질문.`, numSort);
+    }
+    return null;
+  },
+  fitdiag() {
+    const st = pick(["u", "g", "o"]);
+    const tr = st === "u" ? RI(55, 70) : st === "g" ? RI(85, 93) : RI(97, 100);
+    const te = st === "u" ? tr - RI(0, 3) : st === "g" ? tr - RI(0, 4) : RI(62, 82);
+    const name = { u: "과소적합", g: "적정 학습", o: "과대적합" }[st];
+    const why = { u: "둘 다 낮고 간격이 좁다", g: "둘 다 높고 간격이 좁다", o: "훈련 점수만 높고 간격이 크다" }[st];
+    if (st === "g" || Math.random() < .5) {
+      const ch = ["과소적합", "적정 학습", "과대적합"];
+      return { type: "mc", stem: `어떤 모델의 훈련 점수는 ${tr}점, 테스트 점수는 ${te}점이다. 이 모델의 상태로 가장 알맞은 것은?`, choices: ch, answer: ch.indexOf(name) + 1, explanation: `${why} → <b>${name}</b>. 진단은 항상 두 점수의 간격으로 한다.` };
+    }
+    const U = ["결정 트리의 깊이(max_depth)를 늘린다", "KNN의 이웃 수 k를 줄인다", "더 오래 훈련한다(에포크를 늘린다)", "특성을 추가한다"];
+    const O = ["max_depth로 가지치기한다", "KNN의 이웃 수 k를 늘린다", "조기 종료로 일찍 멈춘다", "데이터를 더 모은다", "여러 트리를 심어 다수결하는 앙상블(숲)을 쓴다"];
+    const good = st === "u" ? U : O, bad = st === "u" ? O : U;
+    return mkMC(`어떤 모델의 훈련 점수는 ${tr}점, 테스트 점수는 ${te}점이다. 이 모델에 해 볼 처방으로 가장 알맞은 것은?`, pick(good), sample(bad, 4), null,
+      `${why} → ${name}. 처방: ${good.join(" / ")}`);
+  },
+  neuron() {
+    const x1 = RI(0, 1), x2 = RI(0, 1), w1 = pick([-3, -2, -1, 1, 2, 3]), w2 = pick([-3, -2, -1, 1, 2, 3]);
+    let b = RI(-2, 2); if (Math.random() < .3) b = -(w1 * x1 + w2 * x2);
+    const s = w1 * x1 + w2 * x2 + b, out = s > 0 ? 1 : 0, P = (a, o) => `합 ${a} → 출력 ${o}`;
+    const noB = s - b, sw = w1 * x2 + w2 * x1 + b;
+    return mkMC(`인공 뉴런의 입력은 x₁ = ${x1}, x₂ = ${x2}이다. 가중치 w₁ = ${w1}, w₂ = ${w2}, 편향 b = ${b}이고, 활성화 함수는 계단 함수(합이 <b>0보다 크면</b> 1, 아니면 0)이다. 가중합과 출력으로 알맞은 것은?`, P(s, out),
+      [P(s, 1 - out), P(noB, noB > 0 ? 1 : 0), P(sw, sw > 0 ? 1 : 0), P(w1 + w2 + b, w1 + w2 + b > 0 ? 1 : 0), P(s + 1, s + 1 > 0 ? 1 : 0)], () => { const z = RI(-5, 5); return P(z, z > 0 ? 1 : 0); },
+      `${w1}×${x1} + (${w2})×${x2} + (${b}) = <b>${s}</b> → ${s > 0 ? "0보다 크므로 1" : s === 0 ? "0은 '0보다 큰' 값이 아니므로 0" : "0보다 작으므로 0"}`, numSort);
+  },
+  gdstep() {
+    const c = RI(1, 5); let w0 = RI(-3, 8); if (w0 === c) w0 = c - 2;
+    const eta = pick([0.05, 0.1, 0.25, 0.5]), g = 2 * (w0 - c), w1 = w0 - eta * g;
+    return mkMC(`오차가 L(w) = (w − ${c})² + 1, 기울기가 L′(w) = 2(w − ${c})이다. w = ${w0}에서 학습률 η = ${eta}로 경사 하강법을 한 걸음 진행하면 새 w는?`, fN(w1),
+      [fN(w0 + eta * g), fN(w0 - g), fN(c), fN(w0 - eta * (w0 - c)), fN(w0 - eta)], () => fN(RI(-6, 12) / 2),
+      `새 w = w − η·L′(w) = ${w0} − ${eta} × (${g}) = <b>${fN(w1)}</b>${eta === 0.5 ? " — 이 오차에서 η = 0.5면 한 걸음에 바닥(w = " + c + ")에 도착" : ""}. 기울기가 ${g < 0 ? "음수라 w가 커지는 쪽" : "양수라 w가 작아지는 쪽"}이 내리막.`, numSort);
+  }
+};
+const GEN_NAMES = Object.keys(GENS);
 function genFor(S, t) {
   const gens = [];
   if (genFactOk(t)) gens.push(() => genFact(S, t));
   (t.pools || []).forEach(p => gens.push(() => genPool(S, t, p)));
+  (t.gens || []).forEach(g => { if (GENS[g]) { gens.push(() => GENS[g]()); gens.push(() => GENS[g]()); } });
   for (let i = 0; i < 4 && gens.length; i++) {
     const q = pick(gens)();
     if (q) return Object.assign(q, { topic: t.id, gen: true, difficulty: "중", w: 4, sources: t.src || [] });
@@ -533,7 +658,7 @@ window.addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
 function home() {
   crumbs([]);
   const tile = k => {
-    const S = DATA[k], color = k === "chemistry" ? "#1f8fa6" : "#e2506a";
+    const S = DATA[k], color = { korean: "#e2506a", datascience: "#6a4fd8", chemistry: "#1f8fa6" }[k] || "#e2506a";
     if (isEmpty(S)) return `<a class="tile empty" href="#${k}" style="--tc:${color}"><span class="stripe"></span><span class="glyph">${S.icon}</span><div class="tn">${esc(S.title)}</div><div class="ts">자료를 주면 개념과 문제가 채워져요</div><div class="tm"><div><b>0</b>개념</div><div><b>—</b>최근 점수</div></div></a>`;
     const learned = LS.get(K(S, "learned"), {}), done = S._list.filter(t => learned[t.id]).length;
     const hist = LS.get(K(S, "hist"), []), last = hist[hist.length - 1];
@@ -559,7 +684,7 @@ function subjectHome(S) {
   const cur = LS.get(K(S, "exam"), null);
   const st = stats(S);
   const weak = S._list.map(t => [t, st[t.id]]).filter(([, s]) => s && s.n >= 3).map(([t, s]) => [t, Math.round(s.c / s.n * 100)]).filter(x => x[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 8);
-  const genCount = S._list.reduce((a, t) => a + (genFactOk(t) ? 1 : 0) + (t.pools || []).length, 0);
+  const genCount = S._list.reduce((a, t) => a + (genFactOk(t) ? 1 : 0) + (t.pools || []).length + (t.gens || []).length, 0);
   app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">${esc(S.subtitle)}</div><h1 class="big">${esc(S.title)}</h1>
     <p class="lead">${S.units.map(u => esc(u.title)).join(" · ")}</p>
     ${cur && !cur.submitted ? `<div class="resume"><b>풀던 모의고사가 있어요 (${Object.keys(cur.answers).length}/${cur.questions.length} 풀이)</b><a class="btn solid" href="#${S.key}-exam-run">이어서 풀기</a></div>` : ""}
@@ -840,7 +965,7 @@ function examRun(S) {
 $("#themeBtn").onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; LS.set("study:theme", r.dataset.theme); };
 { const th = LS.get("study:theme", null); if (th) document.documentElement.dataset.theme = th; }
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); $("#omr")?.classList.remove("open"); } });
-window.__study = { DATA, buildExam, genFor, oldText, OH_FONT };
+window.__study = { DATA, buildExam, genFor, oldText, OH_FONT, GENS };
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
 route();
 })();
