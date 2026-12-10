@@ -511,28 +511,48 @@ const GENS = {
       [ax ? vec(s0) : vec(s1), String(s1[0] + s1[1]), vec(m[0]), vec((ax ? s1 : s0).slice().reverse())], null,
       ax ? `axis=1 → 줄마다(가로로) 더해 2개: ${m.map(r => r.join("+")).join(", ")} → <b>${ans}</b>` : `axis=0 → 세로로 눌러 칸마다 3개: ${[0, 1, 2].map(j => m[0][j] + "+" + m[1][j]).join(", ")} → <b>${ans}</b>`);
   },
+  // 선생님 안내: 시험에서는 지니·정보 이득을 '구하는 식'만 쓴다(계산 X) → 식을 고르는 문제로 출제
   gini() {
     const nm = pick([["레드", "화이트"], ["도미", "빙어"], ["합격", "불합격"], ["스팸", "정상"]]);
-    const tot = RI(4, 40) * 5, a = RI(0, tot), b = tot - a, p = a / tot, q = b / tot, g = giniOf(a, b);
-    return mkMC(`결정 트리의 한 노드에 ${nm[0]} ${a}개, ${nm[1]} ${b}개가 모였다(value = [${a}, ${b}]). 이 노드의 지니 불순도는? (소수 셋째 자리 반올림)`, f3(g),
-      [f3(p * p + q * q), f3(Math.abs(p - q)), f3(g / 2), f3(Math.min(p, q)), f3(2 * g)], () => f3(Math.random() * .5),
-      `지니 = 1 − (${f3(p)}² + ${f3(q)}²) = <b>${f3(g)}</b>. 한쪽만 있으면 0(순수), 반반이면 0.5(최대로 섞임).`, numSort);
+    if (Math.random() < .25) {
+      const a = RI(5, 60), b = RI(5, 60), c = RI(5, 60), N = a + b + c, F = x => `(${x}/${N})²`;
+      const ok = `1 − (${F(a)} + ${F(b)} + ${F(c)})`;
+      return mkMC(`어떤 노드에 세 종류가 각각 ${a}개, ${b}개, ${c}개 모였다(value = [${a}, ${b}, ${c}]). 이 노드의 지니 불순도를 <b>구하는 식</b>으로 옳은 것은? (계산하지 않는다)`, ok,
+        [`${F(a)} + ${F(b)} + ${F(c)}`, `1 − (${a}/${N} + ${b}/${N} + ${c}/${N})²`, `1 − (${F(a)} + ${F(b)})`, `1 − (${a}² + ${b}² + ${c}²) ÷ ${N}`, `1 − (${a}/${N}) × (${b}/${N}) × (${c}/${N})`], null,
+        `지니 = 1 − (<b>각 클래스 비율의 제곱</b>을 모두 더한 값). 비율 = 그 클래스 개수 ÷ 전체(${N}), 클래스가 셋이면 세 개 모두 → <b>${ok}</b>`);
+    }
+    const a = RI(5, 150), b = RI(5, 150), N = a + b, F = x => `(${x}/${N})²`, ok = `1 − (${F(a)} + ${F(b)})`;
+    return mkMC(`결정 트리의 한 노드에 ${nm[0]} ${a}개, ${nm[1]} ${b}개가 모였다(value = [${a}, ${b}]). 이 노드의 지니 불순도를 <b>구하는 식</b>으로 옳은 것은? (계산하지 않는다)`, ok,
+      [`${F(a)} + ${F(b)}`, `1 − (${a}/${N} + ${b}/${N})²`, `1 − ((${a}/${b})² + (${b}/${a})²)`, `1 − (${a}/${N}) × (${b}/${N})`, `1 − (${a}² + ${b}²) ÷ ${N}`, `1 − ${F(a)} + ${F(b)}`], null,
+      `지니 = 1 − (각 클래스 비율²의 합). 비율은 <b>개수 ÷ 전체(${N})</b>이고, 제곱해서 더한 뒤 <b>1에서 뺀다</b> → <b>${ok}</b>. 1에서 빼지 않으면 ‘섞이지 않은 정도’가 되고, 괄호 없이 쓰면 두 번째 항만 더해진다.`);
   },
   infogain() {
-    for (let tries = 0; tries < 30; tries++) {
-      const r = RI(20, 200), w = RI(20, 200), r1 = RI(0, r), w1 = RI(0, w), nL = r1 + w1, nR = r + w - nL, N = r + w;
-      if (nL < 5 || nR < 5) continue;
-      const gp = +f3(giniOf(r, w)), gl = +f3(giniOf(r1, w1)), gr = +f3(giniOf(r - r1, w - w1));
-      const wavg = (nL * gl + nR * gr) / N, gain = gp - wavg, avg = (gl + gr) / 2;
-      if (gain < 0.01) continue;
-      const table = `<table class="ct" style="max-width:420px"><tr><th></th><th>샘플 수</th><th>지니</th></tr><tr><td>부모</td><td>${N}</td><td>${gp.toFixed(3)}</td></tr><tr><td>왼쪽 자식</td><td>${nL}</td><td>${gl.toFixed(3)}</td></tr><tr><td>오른쪽 자식</td><td>${nR}</td><td>${gr.toFixed(3)}</td></tr></table>`;
-      const calc = `가중평균 지니 = (${nL}×${gl.toFixed(3)} + ${nR}×${gr.toFixed(3)}) ÷ ${N} = ${f3(wavg)}`;
-      if (Math.random() < .45) return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 자식들의 <b>가중평균 지니</b>는? (소수 셋째 자리 반올림)${table}`, f3(wavg),
-        [f3(avg), f3(gain), f3(gp), f3(Math.max(gl, gr))], () => f3(Math.random() * .5), `${calc}. 단순 평균(${f3(avg)})이 아니라 샘플 수로 가중한다.`, numSort);
-      return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 이 질문의 <b>정보 이득</b>은? (소수 셋째 자리 반올림)${table}`, f3(gain),
-        [f3(gp - avg), f3(wavg), f3(Math.abs(gp - gl)), f3(Math.abs(gp - gr))], () => f3(Math.random() * .3), `${calc} → 정보 이득 = 부모 지니 − 가중평균 = ${gp.toFixed(3)} − ${f3(wavg)} = <b>${f3(gain)}</b>. 클수록 좋은 질문.`, numSort);
+    const v = RI(0, 2);
+    if (v === 2) { // 개수만 주고 정보 이득 전체 식
+      for (let k = 0; k < 30; k++) {
+        const r1 = RI(3, 60), w1 = RI(3, 60), r2 = RI(3, 60), w2 = RI(3, 60);
+        const nL = r1 + w1, nR = r2 + w2, N = nL + nR, r = r1 + r2, w = w1 + w2;
+        if (giniOf(r, w) - (nL * giniOf(r1, w1) + nR * giniOf(r2, w2)) / N < .005) continue;
+        const G = (x, y, n) => `1 − ((${x}/${n})² + (${y}/${n})²)`;
+        const P = G(r, w, N), L = G(r1, w1, nL), R = G(r2, w2, nR);
+        const ok = `[${P}] − { (${nL}/${N}) × [${L}] + (${nR}/${N}) × [${R}] }`;
+        return mkMC(`부모 노드 value = [${r}, ${w}]를 어떤 질문으로 나누었더니 왼쪽 자식이 [${r1}, ${w1}], 오른쪽 자식이 [${r2}, ${w2}]가 되었다. 이 질문의 정보 이득을 <b>구하는 식</b>으로 옳은 것은? (계산하지 않는다)`, ok,
+          [`[${P}] − { ½ × [${L}] + ½ × [${R}] }`, `{ (${nL}/${N}) × [${L}] + (${nR}/${N}) × [${R}] } − [${P}]`, `[${P}] − { (${nR}/${N}) × [${L}] + (${nL}/${N}) × [${R}] }`, `[${P}] − { [${L}] + [${R}] }`], null,
+          `정보 이득 = <b>부모 지니 − 자식들의 가중평균 지니</b>. 부모 지니는 [${r}, ${w}]로, 자식 지니는 각자의 개수로 비율을 만들고, 가중치는 자식 샘플 수 ÷ 부모 샘플 수(${nL}/${N}, ${nR}/${N}) → <b>${ok}</b>`);
+      }
+      return null;
     }
-    return null;
+    const nL = RI(20, 300), nR = RI(20, 300), N = nL + nR;
+    const gp = (RI(300, 499) / 1000).toFixed(3), gl = (RI(100, 499) / 1000).toFixed(3), gr = (RI(20, 400) / 1000).toFixed(3);
+    const table = `<table class="ct" style="max-width:420px"><tr><th></th><th>샘플 수</th><th>지니</th></tr><tr><td>부모</td><td>${N}</td><td>${gp}</td></tr><tr><td>왼쪽 자식</td><td>${nL}</td><td>${gl}</td></tr><tr><td>오른쪽 자식</td><td>${nR}</td><td>${gr}</td></tr></table>`;
+    const W = `(${nL} × ${gl} + ${nR} × ${gr}) ÷ ${N}`;
+    if (v === 0) return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 자식들의 <b>가중평균 지니를 구하는 식</b>으로 옳은 것은? (계산하지 않는다)${table}`, W,
+      [`(${gl} + ${gr}) ÷ 2`, `(${nL} × ${gr} + ${nR} × ${gl}) ÷ ${N}`, `${nL} × ${gl} + ${nR} × ${gr}`, `(${gl} × ${gr}) ÷ ${N}`, `${gp} − (${gl} + ${gr}) ÷ 2`], null,
+      `가중평균 지니 = (왼쪽 개수 × 왼쪽 지니 + 오른쪽 개수 × 오른쪽 지니) ÷ 전체 개수 → <b>${W}</b>. 단순 평균이 아니라 샘플 수로 가중하고, 마지막에 전체(${N})로 나눈다.`);
+    const ok = `${gp} − ${W}`;
+    return mkMC(`어떤 질문으로 노드를 나눈 결과가 다음과 같다. 이 질문의 <b>정보 이득을 구하는 식</b>으로 옳은 것은? (계산하지 않는다)${table}`, ok,
+      [`${gp} − (${gl} + ${gr}) ÷ 2`, `${W} − ${gp}`, `${gp} − (${nL} × ${gr} + ${nR} × ${gl}) ÷ ${N}`, `${gp} − (${nL} × ${gl} + ${nR} × ${gr})`, `${gp} − ${gl} − ${gr}`], null,
+      `정보 이득 = <b>부모 지니 − 자식들의 가중평균 지니</b> = ${gp} − ${W}. 순서를 거꾸로 빼거나, 단순 평균을 쓰거나, 전체로 나누지 않으면 틀린다.`);
   },
   fitdiag() {
     const st = pick(["u", "g", "o"]);
@@ -716,6 +736,7 @@ function topicView(S, t) {
     <div class="concept scroller">${oldH(t.concept).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>
     ${genFactOk(t) ? `<section class="sect"><h3>OX 체크 <small id="oxScore"></small></h3><div class="sub">맞는 설명이면 O, 틀린 설명이면 X</div><div id="ox"></div><button class="btn ghost" id="oxMore" style="margin-top:14px">다른 OX 뽑기</button></section>` : ""}
     <section class="sect"><h3>확인 문제</h3><div class="sub">고르면 바로 채점돼요. 결과는 약한 개념 분석에 반영됩니다.</div><div id="cq"></div><button class="btn ghost" id="cqMore" style="margin-top:6px">새 문제 뽑기</button></section>
+    ${S.questions.some(q => q.topic === t.id && q.type === "essay") ? `<section class="sect"><h3>서술형 연습</h3><div class="sub">직접 써 본 뒤 예시 답안과 채점 기준으로 스스로 확인하세요.</div><div id="ess"></div></section>` : ""}
     <div class="tfoot"><button class="btn ${learned[t.id] ? "ghost" : "solid"}" id="learnBtn">${learned[t.id] ? "✓ 학습 완료됨" : "학습 완료로 표시"}</button>
       <div class="nav">${prev ? `<a class="btn ghost" href="#${S.key}-learn-${prev.id}">← ${esc(prev.title)}</a>` : ""}${next ? `<a class="btn ghost" href="#${S.key}-learn-${next.id}">${esc(next.title)} →</a>` : ""}</div></div>
   </article></div>`;
@@ -761,6 +782,16 @@ function topicView(S, t) {
   };
   if (genFactOk(t)) { oxDraw(); $("#oxMore").onclick = oxDraw; }
   cqDraw(); $("#cqMore").onclick = cqDraw;
+  if ($("#ess")) S.questions.filter(q => q.topic === t.id && q.type === "essay").forEach((q, i) => {
+    const a = el("article", "q cq");
+    a.innerHTML = `<div class="qrow"><div class="qnum">${i + 1}.</div><div class="stem">${rich(q.stem)} <span class="pts">[${q.points}점]</span></div></div>` +
+      (q.passage ? `<div class="box">${q.passageLabel !== "" ? `<span class="lbl">${esc(q.passageLabel || "보기")}</span>` : ""}${rich(q.passage)}</div>` : "") +
+      `<textarea class="essay" placeholder="여기에 써 보세요"></textarea><div style="margin:12px 0 0 40px"><button class="btn ghost">예시 답안 보기</button></div>` +
+      `<div class="sol"><span class="ans">예시 답안</span><div class="model">${rich(q.modelAnswer || "")}</div><div class="rubric">${(q.rubric || []).map(r => `<div class="rb"><span class="box2">✓</span><span>${rich(r.desc)} <span class="pts">(${r.points}점)</span></span></div>`).join("")}</div>${q.explanation ? `<div class="exp">${rich(q.explanation)}</div>` : ""}</div>`;
+    a.querySelector(".btn").onclick = () => { a.querySelector(".sol").classList.add("show"); a.querySelector(".btn").remove(); };
+    a.querySelectorAll(".rb").forEach(rb => rb.onclick = () => rb.classList.toggle("on"));
+    $("#ess").append(a);
+  });
   $("#learnBtn").onclick = () => { const l = LS.get(K(S, "learned"), {}); l[t.id] = !l[t.id]; LS.set(K(S, "learned"), l); const b = $("#learnBtn"); b.textContent = l[t.id] ? "✓ 학습 완료됨" : "학습 완료로 표시"; b.className = "btn " + (l[t.id] ? "ghost" : "solid"); if (l[t.id]) toast("학습 완료!"); };
 }
 
