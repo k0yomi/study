@@ -804,7 +804,7 @@ function home() {
       <div class="tm"><div><b>${S._list.length}</b>개념</div><div><b>${S.questions.length}</b>은행 문항</div><div><b>${last ? Math.round(last.got / last.max * 100) : "—"}</b>최근 점수</div></div>
       <div class="bar2"><i style="width:${S._list.length ? done / S._list.length * 100 : 0}%"></i></div></a>`;
   };
-  app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">study room</div><h1 class="big">오늘은 뭐부터 할까?</h1><p class="lead">과목을 고르면 개념학습과 매번 새로 뽑는 모의고사를 할 수 있어요.</p></div>
+  app.innerHTML = `<div class="page"><div class="pad"><div class="kicker">study room · 업데이트 12.14 (코드로 보기)</div><h1 class="big">오늘은 뭐부터 할까?</h1><p class="lead">과목을 고르면 개념학습과 매번 새로 뽑는 모의고사를 할 수 있어요.</p></div>
     <div class="tiles pad">${ORDER.map(tile).join("")}</div></div>`;
 }
 
@@ -850,6 +850,7 @@ function topicView(S, t) {
   app.innerHTML = `<div class="page"><article class="sheet">
     <div class="kicker">${esc(t.unit.title)} · ${esc(t.unit.pages || "")}</div>
     <h1 class="big" style="font-size:clamp(26px,4vw,36px)">${esc(t.title)}</h1>
+    ${t.concept.includes("codewalk") ? `<button class="btn solid" id="toCode" style="margin:4px 0 8px">💻 코드로 보기 바로 가기 ↓</button>` : ""}
     <div class="concept scroller">${oldH(t.concept).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>
     ${genFactOk(t) ? `<section class="sect"><h3>OX 체크 <small id="oxScore"></small></h3><div class="sub">맞는 설명이면 O, 틀린 설명이면 X</div><div id="ox"></div><button class="btn ghost" id="oxMore" style="margin-top:14px">다른 OX 뽑기</button></section>` : ""}
     <section class="sect"><h3>확인 문제</h3><div class="sub">고르면 바로 채점돼요. 결과는 약한 개념 분석에 반영됩니다.</div><div id="cq"></div><button class="btn ghost" id="cqMore" style="margin-top:6px">새 문제 뽑기</button></section>
@@ -899,6 +900,7 @@ function topicView(S, t) {
   };
   if (genFactOk(t)) { oxDraw(); $("#oxMore").onclick = oxDraw; }
   cqDraw(); $("#cqMore").onclick = cqDraw;
+  $("#toCode")?.addEventListener("click", () => $(".codewalk")?.scrollIntoView({ block: "start" }));
   if ($("#ess")) S.questions.filter(q => q.topic === t.id && q.type === "essay").forEach((q, i) => {
     const a = el("article", "q cq");
     a.innerHTML = `<div class="qrow"><div class="qnum">${i + 1}.</div><div class="stem">${rich(q.stem)} <span class="pts">[${q.points}점]</span></div></div>` +
@@ -1114,7 +1116,13 @@ $("#themeBtn").onclick = () => { const r = document.documentElement, dark = r.da
 { const th = LS.get("study:theme", null); if (th) document.documentElement.dataset.theme = th; }
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); $("#omr")?.classList.remove("open"); } });
 window.__study = { DATA, buildExam, genFor, oldText, OH_FONT, GENS };
-if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  try {
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded) { reloaded = true; location.reload(); } }); // 새 버전이 들어오면 한 번 새로고침
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  } catch (e) {}
+}
 route();
 })();
 </script>
