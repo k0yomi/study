@@ -44,6 +44,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 a{color:inherit;text-decoration:none}
 .sub2{font-size:14.5px;color:var(--muted);line-height:1.75;margin:10px 0 0}
 code{font-family:var(--mono);font-size:.88em;background:var(--paper2);padding:1px 6px;border-radius:5px;word-break:break-all}
+pre.code,pre.out{font-family:var(--mono);font-size:13px;line-height:1.65;padding:12px 14px;border-radius:8px;overflow-x:auto;margin:10px 0;white-space:pre;max-width:100%;text-align:left;word-break:normal}
+pre.code{background:#1e1d1a;color:#f1ebdc;border:1px solid #3a3730}
+pre.code .cm{color:#9fbf86}
+pre.out{background:var(--paper2);color:var(--ink);border-left:3px solid var(--acc);position:relative;padding-top:24px}
+pre.out::before{content:"실행 결과";position:absolute;top:5px;left:14px;font-family:var(--sans);font-size:10.5px;font-weight:700;color:var(--acc);letter-spacing:.05em}
+.stem{min-width:0}
+.codewalk{margin:18px 0;padding:16px 18px;border:2px solid var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.codewalk>h4{margin:0 0 6px;font-family:var(--sans);font-size:15px;color:var(--acc)}
+.codewalk ol,.codewalk ul{margin:8px 0;padding-left:20px;font-size:14.5px}
 .oh{font-family:"HCR Batang","함초롬바탕","Malgun Gothic","맑은 고딕",serif;font-weight:400}
 .ohi{display:inline-block;vertical-align:-.25em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--paper)}
@@ -341,6 +350,7 @@ h1.big{font-family:var(--serif);font-weight:800;font-size:clamp(30px,5vw,46px);l
 <script src="data/korean-q.js"></script>
 <script src="data/korean-texts.js"></script>
 <script src="data/datascience.js"></script>
+<script src="data/datascience-code.js"></script>
 <script src="data/chemistry.js"></script>
 <script src="data/oh-img.js"></script>
 <script>
@@ -561,8 +571,11 @@ const GENS = {
     const name = { u: "과소적합", g: "적정 학습", o: "과대적합" }[st];
     const why = { u: "둘 다 낮고 간격이 좁다", g: "둘 다 높고 간격이 좁다", o: "훈련 점수만 높고 간격이 크다" }[st];
     if (st === "g" || Math.random() < .5) {
-      const ch = ["과소적합", "적정 학습", "과대적합"];
-      return { type: "mc", stem: `어떤 모델의 훈련 점수는 ${tr}점, 테스트 점수는 ${te}점이다. 이 모델의 상태로 가장 알맞은 것은?`, choices: ch, answer: ch.indexOf(name) + 1, explanation: `${why} → <b>${name}</b>. 진단은 항상 두 점수의 간격으로 한다.` };
+      const ch = ["과소적합", "적정 학습", "과대적합"], dec = x => (x / 100 + RI(1, 9) / 10000).toFixed(4);
+      const stem = Math.random() < .6
+        ? `다음 코드를 실행했다. 이 모델의 상태로 가장 알맞은 것은?${CB(`print(dt.score(train_input, train_target))   # 훈련 세트 점수\nprint(dt.score(test_input, test_target))     # 테스트 세트 점수`, `${dec(tr)}\n${dec(te)}`)}`
+        : `어떤 모델의 훈련 점수는 ${tr}점, 테스트 점수는 ${te}점이다. 이 모델의 상태로 가장 알맞은 것은?`;
+      return { type: "mc", stem, choices: ch, answer: ch.indexOf(name) + 1, explanation: `score()는 정확도(0~1). 훈련 약 ${tr}점, 테스트 약 ${te}점 → ${why} → <b>${name}</b>. 진단은 항상 두 점수의 간격으로 한다.` };
     }
     const U = ["결정 트리의 깊이(max_depth)를 늘린다", "KNN의 이웃 수 k를 줄인다", "더 오래 훈련한다(에포크를 늘린다)", "특성을 추가한다"];
     const O = ["max_depth로 가지치기한다", "KNN의 이웃 수 k를 늘린다", "조기 종료로 일찍 멈춘다", "데이터를 더 모은다", "여러 트리를 심어 다수결하는 앙상블(숲)을 쓴다"];
@@ -587,6 +600,110 @@ const GENS = {
       `새 w = w − η·L′(w) = ${w0} − ${eta} × (${g}) = <b>${fN(w1)}</b>${eta === 0.5 ? " — 이 오차에서 η = 0.5면 한 걸음에 바닥(w = " + c + ")에 도착" : ""}. 기울기가 ${g < 0 ? "음수라 w가 커지는 쪽" : "양수라 w가 작아지는 쪽"}이 내리막.`, numSort);
   }
 };
+/* 코드 블록: 코드는 어두운 상자, 실행 결과는 밝은 상자 (* 와 [[ 는 엔티티로 바꿔 다른 표기와 안 겹치게) */
+const codeEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/(#[^\n]*)/g, '<span class="cm">$1</span>').replace(/\*/g, "&#42;").replace(/\[/g, "&#91;").replace(/\]/g, "&#93;");
+const CB = (code, out) => `<pre class="code">${codeEsc(code)}</pre>` + (out != null ? `<pre class="out">${codeEsc(out)}</pre>` : "");
+const vecS = x => `[${x.join(" ")}]`;
+/* 코드 읽기형 생성기: 수업 코드와 같은 모양의 코드를 숫자만 바꿔 보여 주고 실행 결과·의미를 묻는다 */
+Object.assign(GENS, {
+  npops() {
+    const a = sample([55, 60, 64, 70, 72, 75, 80, 85, 88, 90, 95, 100], 5), code0 = `import numpy as np\n점수 = np.array([${a.join(", ")}])`;
+    const v = RI(0, 4), mean = a.reduce((s, x) => s + x, 0) / 5, mstr = Number.isInteger(mean) ? mean + ".0" : String(mean);
+    if (v === 0) return mkMC(`다음 코드의 실행 결과는?${CB(code0 + "\nprint(점수.mean())")}`, mstr,
+      [String(a.reduce((s, x) => s + x, 0)), String(Math.max(...a)), String(Math.min(...a)), Number.isInteger(mean) ? String(mean + 1) + ".0" : String(+(mean + 0.6).toFixed(1)), String(a.slice().sort((x, y) => x - y)[2]) + ".0"], null,
+      `.mean()은 평균: (${a.join(" + ")}) ÷ 5 = <b>${mstr}</b>. 평균은 나눗셈이라 실수로 나온다.`);
+    if (v === 1) { const k = pick([5, 10, 3]); return mkMC(`다음 코드의 실행 결과는?${CB(code0 + `\nprint(점수 + ${k})`)}`, vecS(a.map(x => x + k)),
+      [`[${a.join(", ")}, ${k}]`, vecS([a[0] + k, ...a.slice(1)]), "TypeError (오류)", vecS(a.map(x => x * k))], null,
+      `넘파이 배열은 <b>모든 값에 한꺼번에</b> ${k}를 더한다(벡터 연산) → ${vecS(a.map(x => x + k))}. 리스트였다면 오류.`); }
+    if (v === 2) { const t = pick([70, 75, 80, 85]); const sel = a.filter(x => x > t), mask = a.map(x => x > t ? "True" : "False");
+      return mkMC(`다음 코드의 실행 결과는?${CB(code0 + `\nprint(점수[점수 > ${t}])`)}`, vecS(sel),
+        [vecS(mask), vecS(a.filter(x => x >= t).length !== sel.length ? a.filter(x => x >= t) : a.filter(x => x <= t)), vecS(sel.slice().sort((x, y) => y - x)), vecS(a.filter(x => x <= t))], null,
+        `① 점수 > ${t} → ${vecS(mask)} (마스크) ② True 자리 값만, 원래 순서대로 → <b>${vecS(sel)}</b>. ${t}은(는) '${t}보다 크다'에 들지 않는다.`); }
+    if (v === 3) return mkMC(`다음 코드의 실행 결과는?${CB(code0 + "\nprint(점수.shape)")}`, "(5,)", ["(1, 5)", "5", "(5, 1)", "(" + a.join(", ") + ")"], null,
+      `shape는 각 방향의 칸 수를 적은 튜플. 숫자 5개짜리 1차원 → <b>(5,)</b> (값이 하나인 튜플이라 콤마).`);
+    const p = [[RI(150, 185), RI(40, 80)], [RI(150, 185), RI(40, 80)], [RI(150, 185), RI(40, 80)]], j = RI(0, 1), i = RI(0, 2);
+    const code = `표 = np.array([[${p[0].join(", ")}], [${p[1].join(", ")}], [${p[2].join(", ")}]])   # [키, 몸무게]`;
+    if (Math.random() < .5) return mkMC(`다음 코드의 실행 결과는?${CB(code + `\nprint(표[:, ${j}])`)}`, vecS(p.map(r => r[j])),
+      [vecS(p[j]), vecS(p.map(r => r[1 - j])), vecS(p[0]), `[${p.map(r => r[j]).join(", ")}, ${p[0][1 - j]}]`], null,
+      `표[:, ${j}] = <b>모든 줄</b>의 ${j}번 칸(${j ? "몸무게" : "키"}) → ${vecS(p.map(r => r[j]))}. 열 하나를 뽑으면 1차원.`);
+    return mkMC(`다음 코드의 실행 결과는?${CB(code + `\nprint(표[${i}, ${j}])`)}`, String(p[i][j]),
+      [String(p[j] ? p[j][i] ?? p[i][1 - j] : p[i][1 - j]), String(p[i][1 - j]), String(p[(i + 1) % 3][j]), vecS(p[i])], null,
+      `[줄, 칸] 순서: ${i}번 줄 ${vecS(p[i])}의 ${j}번 칸 → <b>${p[i][j]}</b>`);
+  },
+  split() {
+    const N = RI(150, 9000), f = RI(2, 6), ts = pick([0.2, 0.25, 0.3, null]), t = ts ?? 0.25, te = Math.ceil(N * t), tr = N - te;
+    const code = `print(data.shape)\ntrain_input, test_input, train_target, test_target = train_test_split(\n    data, target${ts ? `, test_size=${ts}` : ""}, random_state=42)\nprint(train_input.shape, test_input.shape)`;
+    const S = (a, b) => `(${a}, ${f}) (${b}, ${f})`, alt = Math.ceil(N * (t === 0.25 ? 0.2 : 0.25));
+    return mkMC(`다음 코드의 실행 결과 둘째 줄로 알맞은 것은?${CB(code, `(${N}, ${f})\n???`)}`, S(tr, te),
+      [S(te, tr), S(N - alt, alt), `(${tr},) (${te},)`, `(${tr}, ${f + 1}) (${te}, ${f + 1})`, S(N, te)], null,
+      `${ts ? `test_size=${ts}` : "test_size를 안 쓰면 기본값 0.25"} → 테스트 ${N}×${t} ≈ ${te}개, 훈련 ${N} − ${te} = ${tr}개. 특성(열) 수 ${f}는 그대로 → <b>${S(tr, te)}</b>`);
+  },
+  treebox() {
+    const ft = pick([["sugar", "당도"], ["alcohol", "알코올 도수"], ["pH", "pH"]]), thr = (RI(1000, 12000) / 1000).toFixed(3);
+    const r = RI(20, 1500), w = RI(20, 1500), n = r + w, g = giniOf(r, w);
+    const box = `${ft[0]} <= ${thr}\ngini = ${f3(g)}\nsamples = ${n}\nvalue = [${r}, ${w}]`;
+    const stemHead = `다음은 와인 결정 트리를 plot_tree로 그린 그림의 노드 상자 하나이다(value는 [레드, 화이트] 순서).${CB(box)}`;
+    const v = RI(0, 3);
+    if (v === 0) { const y = +(+thr + (Math.random() < .5 ? -1 : 1) * RI(1, 900) / 1000).toFixed(3), left = y <= +thr;
+      const ch = ["왼쪽 가지(True)로 내려간다", "오른쪽 가지(False)로 내려간다", "이 노드에서 바로 예측한다"];
+      return { type: "mc", stem: `${stemHead}${ft[1]}(${ft[0]})이(가) ${y}인 새 와인은 이 노드에서 어떻게 되는가?`, choices: ch, answer: left ? 1 : 2,
+        explanation: `질문 ${ft[0]} <= ${thr}: ${y} ${left ? "≤" : ">"} ${thr} → ${left ? "참 → <b>왼쪽</b>" : "거짓 → <b>오른쪽</b>"}. 참이면 왼쪽, 거짓이면 오른쪽.` }; }
+    if (v === 1) { const ch = ["레드", "화이트"], ans = r > w ? "레드" : "화이트";
+      if (r === w) return null;
+      return { type: "mc", stem: `${stemHead}트리가 이 노드에서 멈춘다면(리프 노드라면) 무엇으로 예측하는가?`, choices: ch, answer: ch.indexOf(ans) + 1,
+        explanation: `value = [${r}, ${w}] → ${ans}가 더 많으므로 <b>${ans}</b>. 리프 노드는 다수 클래스로 예측한다.` }; }
+    if (v === 2) { const F = x => `(${x}/${n})²`, ok = `1 − (${F(r)} + ${F(w)})`;
+      return mkMC(`${stemHead}이 상자의 gini 값을 <b>구하는 식</b>으로 옳은 것은? (계산하지 않는다)`, ok,
+        [`${F(r)} + ${F(w)}`, `1 − (${r}/${n} + ${w}/${n})²`, `1 − ((${r}/${w})² + (${w}/${r})²)`, `1 − (${r}/${n}) × (${w}/${n})`], null,
+        `gini = 1 − (레드 비율² + 화이트 비율²), 비율은 value ÷ samples → <b>${ok}</b>`); }
+    return mkMC(`${stemHead}이 노드에 대한 설명으로 옳은 것은?`, `이 노드에 도착한 훈련 데이터는 ${n}개이다`,
+      [`이 노드에 도착한 훈련 데이터는 ${r}개이다`, `gini ${f3(g)}는 이 노드의 정확도이다`, `${ft[0]} <= ${thr}가 거짓인 데이터는 왼쪽으로 간다`, `value의 두 수를 더하면 1이 된다`], null,
+      `samples = 이 노드에 도착한 훈련 데이터 수 = value의 합(${r} + ${w} = <b>${n}</b>). gini는 섞인 정도, 참이면 왼쪽.`);
+  },
+  proba() {
+    const C = ["생수", "이온음료", "초코우유", "커피", "탄산음료"], MY = ["생수", "이온음료", "탄산음료", "커피", "초코우유"];
+    const top = RI(0, 4); let ps = C.map((_, k) => k === top ? 0 : RI(1, 40)), rest = ps.reduce((s, x) => s + x, 0), big = RI(600, 950);
+    ps = ps.map((x, k) => k === top ? big : Math.round(x / rest * (1000 - big))); ps[top] += 1000 - ps.reduce((s, x) => s + x, 0);
+    const P = ps.map(x => (x / 1000).toFixed(3).replace(/^0\.000$/, "0.").replace(/0+$/, "").replace(/\.$/, "."));
+    const head = `음료 분류 모델(LogisticRegression)로 다음 코드를 실행했다.${CB(`print(모델.classes_)\nprint(모델.predict_proba(새음료).round(3))`, `['${C.join("' '")}']\n[[${P.join(" ")}]]`)}`;
+    if (Math.random() < .7) return mkMC(`${head}모델이 예측한 이 음료의 종류는?`, C[top], [MY[top], ...C.filter((_, k) => k !== top)], null,
+      `확률은 <b>classes_ 순서(가나다순)</b>로 짝지어 읽는다: 가장 큰 ${P[top]}는 ${top + 1}번째 → <b>${C[top]}</b>. 데이터를 만들 때 적은 순서(${MY.join(", ")})로 읽으면 ${MY[top]}(으)로 틀린다.`);
+    return mkMC(`${head}같은 음료로 <code>print(모델.predict(새음료))</code>를 실행한 결과는?`, `['${C[top]}']`, [`['${MY[top]}']`, `[${P[top]}]`, `[${top}]`, ...C.filter((_, k) => k !== top).map(c => `['${c}']`)], null,
+      `predict는 확률이 가장 큰 종류의 <b>이름</b>만 돌려준다 → ['${C[top]}']. predict_proba는 확률, classes_는 그 순서.`);
+  },
+  featimp() {
+    const F = ["alcohol", "sugar", "pH"]; let a = RI(50, 300), b = RI(500, 900), c = RI(2, 40); const s = a + b + c;
+    let v = [a, b, c].map(x => Math.round(x / s * 1000)); v[1] += 1000 - v.reduce((x, y) => x + y, 0); v = shuffle(v);
+    const V = v.map(x => (x / 1000).toFixed(3)), mx = v.indexOf(Math.max(...v)), mn = v.indexOf(Math.min(...v));
+    if (Math.random() < .5) { const h = RI(0, 2), shown = V.map((x, k) => k === h ? "?" : x);
+      return mkMC(`결정 트리를 훈련한 뒤 다음 코드를 실행했다. ? 자리에 들어갈 값은?${CB(`print(dt.feature_importances_)   # alcohol, sugar, pH 순서`, `[${shown.join(" ")}]`)}`, V[h],
+        [(1 - v[h] / 1000 + v.filter((_, k) => k !== h)[0] / 1000 - v[h] / 1000 > 0 ? (v.filter((_, k) => k !== h)[0] / 1000).toFixed(3) : "1.000"), "1.000", (2 * v[h] / 1000).toFixed(3), ((1000 - v[h]) / 1000).toFixed(3), "0.333"], null,
+        `특성 중요도는 <b>모두 더하면 1</b> → ? = 1 − ${V.filter((_, k) => k !== h).join(" − ")} = <b>${V[h]}</b>`, numSort); }
+    const ch = ["alcohol", "sugar", "pH"], q = Math.random() < .6;
+    return { type: "mc", stem: `결정 트리를 훈련한 뒤 다음 코드를 실행했다. ${q ? "분류에 가장 크게 기여한 특성" : "빼서 데이터를 가볍게 만들기(특성 선택)에 가장 알맞은 특성"}은?${CB(`print(dt.feature_importances_)   # alcohol, sugar, pH 순서`, `[${V.join(" ")}]`)}`, choices: ch, answer: (q ? mx : mn) + 1,
+      explanation: `값이 클수록 분류에 많이 기여 → 가장 큰 값 ${V[mx]}의 <b>${F[mx]}</b>${q ? "" : `, 가장 작은 값 ${V[mn]}의 <b>${F[mn]}</b>은 거의 기여하지 않아 빼도 된다`}. 중요도의 합은 1.` };
+  },
+  mlp() {
+    const hl = pick([[], [8], [8, 8], [100], [100, 100], [16, 8], [50, 30, 10]]), tup = hl.length === 1 ? `(${hl[0]},)` : `(${hl.join(", ")})`;
+    const code = `model = MLPClassifier(hidden_layer_sizes=${tup}, activation="tanh",\n                      max_iter=2000, random_state=0)`;
+    const nL = hl.length, tot = hl.reduce((s, x) => s + x, 0);
+    if (nL === 0) return mkMC(`다음 코드로 만든 신경망에 대한 설명으로 옳은 것은?${CB(code)}`, "은닉층이 없어 경계가 직선 하나라 원 데이터를 잘 못 나눈다",
+      ["은닉층이 1개라 원 데이터를 완벽히 나눈다", "은닉층이 많을수록 정확하므로 가장 좋은 설정이다", "출력층이 없는 신경망이다", "활성화 함수 tanh 때문에 곡선 경계가 만들어진다"], null,
+      `hidden_layer_sizes=() → 은닉층 없음 = 뉴런 하나처럼 <b>직선 경계</b>. 수업 결과: 학습 0.65 / 시험 0.63. 은닉층 (8,)부터 1.00.`);
+    if (Math.random() < .5) return mkMC(`다음 코드로 만든 신경망의 은닉층은 몇 개인가?${CB(code)}`, `${nL}개`, ["1개", "2개", "3개", `${tot}개`, `${hl[0]}개`].filter(x => x !== `${nL}개`), null,
+      `hidden_layer_sizes의 <b>숫자 개수 = 은닉층 수</b>, 각 숫자 = 그 층의 뉴런 수 → ${tup}은 은닉층 ${nL}개${nL >= 2 ? " (2개 이상이면 다층 신경망 = 딥러닝)" : ""}.`, numSort);
+    return mkMC(`다음 코드로 만든 신경망의 은닉층 뉴런은 모두 몇 개인가?${CB(code)}`, `${tot}개`, [`${nL}개`, `${hl[0]}개`, `${tot * 2}개`, `${hl[hl.length - 1] * nL + 1}개`], () => `${RI(2, 300)}개`,
+      `${tup} → ${hl.join(" + ")} = <b>${tot}개</b> (층마다 뉴런 수를 적은 것).`, numSort);
+  },
+  stdz() {
+    const col = pick([["가격", 1337, 479], ["당도", 7, 4], ["카페인", 18, 27], ["칼로리", 37, 27]]), m = col[1], s = col[2];
+    const x = col[0] === "가격" ? RI(16, 40) * 50 : RI(0, m * 2 + s);
+    const ok = `(${x} − ${m}) ÷ ${s}`;
+    return mkMC(`StandardScaler로 표준화할 때, ${col[0]} 열의 평균이 ${m}, 표준편차가 ${s}이다. ${col[0]} ${x}의 표준화 값을 <b>구하는 식</b>은?`, ok,
+      [`(${x} − ${s}) ÷ ${m}`, `${x} ÷ ${s}`, `(${m} − ${x}) ÷ ${s}`, `(${x} − ${m}) × ${s}`, `${x} − ${m}`], null,
+      `표준화 = (값 − 평균) ÷ 표준편차 → <b>${ok}</b>. 결과가 ${x > m ? "양수 → 평균보다 큼" : x < m ? "음수 → 평균보다 작음" : "0 → 평균과 같음"}. 모든 열이 평균 0, 표준편차 1인 같은 자가 된다.`);
+  }
+});
 const GEN_NAMES = Object.keys(GENS);
 function genFor(S, t) {
   const gens = [];
